@@ -44,10 +44,15 @@
   place-items: center;
   width: 88px;
   height: 88px;
-  padding-top: 8px;
+  padding: 8px 0 0;
   color: var(--bg);
+  font-family: inherit;
   font-size: 36px;
   line-height: 1;
+}
+
+button.avatar {
+  cursor: pointer;
 }
 
 :global(.px).avatar {

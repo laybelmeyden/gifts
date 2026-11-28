@@ -7,7 +7,7 @@ import { CoverIcon, WishlistCard } from '@entities/wishlist';
 import { TILE, WISHLIST_STACK_PAGE_SIZE, routes } from '@shared/config';
 import { cx, useFitPageSize, usePaged } from '@shared/lib';
 import { FitGrid, Pagination } from '@shared/ui';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { EmptyLists } from './EmptyLists';
 import styles from './MyListsPage.module.css';
 
@@ -22,8 +22,7 @@ type MyListsPageProps = {
 
 export function MyListsPage({ name, lists, managedUser }: MyListsPageProps) {
   const [filter, setFilter] = useState<WishlistOccasion | 'all'>('all');
-  const gridRef = useRef<HTMLDivElement>(null);
-  const { pageSize, columns } = useFitPageSize(gridRef, TILE.wishlist, {
+  const { gridRef, pageSize, columns } = useFitPageSize(TILE.wishlist, {
     singleColumnPageSize: WISHLIST_STACK_PAGE_SIZE,
   });
 

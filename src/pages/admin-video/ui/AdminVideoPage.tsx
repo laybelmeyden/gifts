@@ -8,7 +8,7 @@ import { TILE, WISHLIST_STACK_PAGE_SIZE, routes } from '@shared/config';
 import { cx, useFitPageSize, usePaged } from '@shared/lib';
 import { FitGrid, Pagination } from '@shared/ui';
 import { HeroScene } from '@widgets/hero-scene';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import styles from './AdminVideoPage.module.css';
 
 const text = t.video;
@@ -19,8 +19,7 @@ type AdminVideoPageProps = {
 
 export function AdminVideoPage({ lists }: AdminVideoPageProps) {
   const [filter, setFilter] = useState<WishlistOccasion | 'all'>('all');
-  const gridRef = useRef<HTMLDivElement>(null);
-  const { pageSize, columns } = useFitPageSize(gridRef, TILE.wishlist, {
+  const { gridRef, pageSize, columns } = useFitPageSize(TILE.wishlist, {
     singleColumnPageSize: WISHLIST_STACK_PAGE_SIZE,
   });
   const occasions = WISHLIST_OCCASIONS.filter((item) => lists.some((list) => list.occasion === item));

@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 
 export type TileSize = {
   minWidth: number;
@@ -12,13 +12,17 @@ export type FitPage = {
   columns: number;
 };
 
-/** Высота/ширина слота, а не контента: пустая сетка не схлопывается в 1 ряд. */
+/** Ищем ширину/высоту у сетки или у предков: пустая сетка часто схлопывается в 0. */
 function slotSize(el: HTMLElement) {
-  const wrap = el.parentElement ?? el;
-  return {
-    width: el.clientWidth || wrap.clientWidth,
-    height: Math.max(el.clientHeight, wrap.clientHeight),
-  };
+  let width = 0;
+  let height = 0;
+  for (let node: HTMLElement | null = el; node; node = node.parentElement) {
+    if (width < 1 && node.clientWidth > 0) width = node.clientWidth;
+    if (height < 1 && node.clientHeight > 0) height = node.clientHeight;
+    if (width >= 1 && height >= 1) break;
+  }
+  if (width < 1 && typeof document !== 'undefined') width = document.documentElement.clientWidth;
+  return { width, height };
 }
 
 function columnCount(el: HTMLElement, width: number, minWidth: number) {
@@ -31,9 +35,8 @@ export function fitPageSize(el: HTMLElement, tile: TileSize, singleColumnPageSiz
   if (width < 1) return null;
   const cols = columnCount(el, width, tile.minWidth);
   if (singleColumnPageSize && cols <= 1) return { pageSize: singleColumnPageSize, columns: cols };
-  if (height < 1) return null;
   const gapY = parseFloat(getComputedStyle(el).rowGap) || 0;
-  const rows = Math.max(1, Math.floor((height + gapY) / (tile.minHeight + gapY)));
+  const rows = height < 1 ? 1 : Math.max(1, Math.floor((height + gapY) / (tile.minHeight + gapY)));
   return { pageSize: cols * rows, columns: cols };
 }
 
@@ -44,28 +47,51 @@ type FitPageOptions = {
   singleColumnPageSize?: number;
 };
 
-export function useFitPageSize(ref: RefObject<HTMLElement | null>, tile: TileSize, options: FitPageOptions = {}) {
+const FALLBACK_PAGE_SIZE = 8;
+
+export function useFitPageSize(tile: TileSize, options: FitPageOptions = {}) {
   const { delay = 160, singleColumnPageSize } = options;
+  const [el, setEl] = useState<HTMLElement | null>(null);
   const [fit, setFit] = useState<FitPage | null>(null);
+  const gridRef = useCallback((node: HTMLElement | null) => {
+    setEl((current) => (current === node ? current : node));
+  }, []);
 
   useLayoutEffect(() => {
-    const el = ref.current;
     if (!el) return;
 
+    let alive = true;
     let ready = false;
     let timer = 0;
+    let raf = 0;
+    let frames = 0;
+    const fallback: FitPage = { pageSize: singleColumnPageSize ?? FALLBACK_PAGE_SIZE, columns: 1 };
 
-    const apply = () => {
-      const next = fitPageSize(el, tile, singleColumnPageSize);
-      if (next == null) return false;
+    const commit = (next: FitPage) => {
+      if (!alive) return;
       ready = true;
       setFit((current) =>
         current && current.pageSize === next.pageSize && current.columns === next.columns ? current : next,
       );
+    };
+
+    const apply = () => {
+      const next = fitPageSize(el, tile, singleColumnPageSize);
+      if (next == null) return false;
+      commit(next);
       return true;
     };
 
-    apply();
+    const retry = () => {
+      if (apply()) return;
+      if (frames++ < 10) {
+        raf = requestAnimationFrame(retry);
+        return;
+      }
+      commit(fallback);
+    };
+
+    retry();
 
     const observer = new ResizeObserver(() => {
       if (!ready) {
@@ -81,10 +107,12 @@ export function useFitPageSize(ref: RefObject<HTMLElement | null>, tile: TileSiz
     if (el.parentElement) observer.observe(el.parentElement);
 
     return () => {
+      alive = false;
       window.clearTimeout(timer);
+      cancelAnimationFrame(raf);
       observer.disconnect();
     };
-  }, [ref, tile, delay, singleColumnPageSize]);
+  }, [el, tile, delay, singleColumnPageSize]);
 
-  return { pageSize: fit?.pageSize ?? null, columns: fit?.columns ?? 0 };
+  return { gridRef, pageSize: fit?.pageSize ?? null, columns: fit?.columns ?? 0 };
 }

@@ -14,7 +14,7 @@ import { cx, ruPlural, useFitPageSize, usePaged } from '@shared/lib';
 import { FitGrid, Pagination } from '@shared/ui';
 import { HeroScene } from '@widgets/hero-scene';
 import Link from 'next/link';
-import { useRef, useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import styles from './WishlistPage.module.css';
 
 const text = t.wishlist;
@@ -37,8 +37,7 @@ type WishlistPageProps = {
 
 export function WishlistPage({ list, managedUser }: WishlistPageProps) {
   const [filter, setFilter] = useState<GiftCategory | 'all'>('all');
-  const gridRef = useRef<HTMLDivElement>(null);
-  const { pageSize, columns } = useFitPageSize(gridRef, TILE.giftRow, {
+  const { gridRef, pageSize, columns } = useFitPageSize(TILE.giftRow, {
     singleColumnPageSize: WISHLIST_STACK_PAGE_SIZE,
   });
   const listsHref = managedUser ? routes.adminLists(managedUser.id) : routes.myList;

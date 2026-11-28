@@ -8,7 +8,7 @@ import { TILE, WISHLIST_STACK_PAGE_SIZE, routes } from '@shared/config';
 import { cx, ruPlural, useFitPageSize, usePaged } from '@shared/lib';
 import { FitGrid, Pagination } from '@shared/ui';
 import { HeroScene } from '@widgets/hero-scene';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { GuestBar } from './GuestBar';
 import styles from './SharedWishlistPage.module.css';
 
@@ -37,8 +37,7 @@ type SharedWishlistPageProps = {
 
 export function SharedWishlistPage({ list, standalone = false }: SharedWishlistPageProps) {
   const [filter, setFilter] = useState<Filter>('all');
-  const gridRef = useRef<HTMLDivElement>(null);
-  const { pageSize, columns } = useFitPageSize(gridRef, TILE.giftCard, {
+  const { gridRef, pageSize, columns } = useFitPageSize(TILE.giftCard, {
     singleColumnPageSize: WISHLIST_STACK_PAGE_SIZE,
   });
   const shown = list.gifts.filter(matches[filter]);

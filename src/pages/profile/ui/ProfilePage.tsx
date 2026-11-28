@@ -3,12 +3,13 @@
 import { t } from '@contracts/i18n';
 import { updateProfileSchema, type ProfileStats } from '@contracts/profile';
 import { updateProfile, updateUserProfile } from '@features/edit-profile';
+import { GazyavaRain, type GazyavaRainHandle } from '@features/gazyava';
 import { authClient, ApiError } from '@shared/api';
 import { routes } from '@shared/config';
 import { fieldErrors, formatHandleLevel, nickFromName, ruPlural, type FieldErrors } from '@shared/lib';
 import { Button, Input, Switch, useToast } from '@shared/ui';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import styles from './ProfilePage.module.css';
 
 type ProfilePageProps = {
@@ -50,8 +51,19 @@ export function ProfilePage({
     mail: false,
     visibility: true,
   });
+  const gazyavaRef = useRef<GazyavaRainHandle>(null);
+  const avatarClicks = useRef(0);
   const nick = handle.trim() || nickFromName(name);
   const displayName = name.trim() || t.common.defaultName;
+  const letter = displayName.slice(0, 1).toUpperCase();
+
+  function tapOwnAvatar() {
+    avatarClicks.current += 1;
+    if (avatarClicks.current < 10) return;
+    avatarClicks.current = 0;
+    gazyavaRef.current?.start();
+  }
+
   async function leave() {
     setLeaving(true);
     try {
@@ -123,9 +135,15 @@ export function ProfilePage({
       <h1>{text.title}</h1>
       <div className={styles.layout}>
         <aside className={`px ${styles.card}`}>
-          <span className={`px ${styles.avatar}`} aria-hidden="true">
-            {displayName.slice(0, 1).toUpperCase()}
-          </span>
+          {userId ? (
+            <span className={`px ${styles.avatar}`} aria-hidden="true">
+              {letter}
+            </span>
+          ) : (
+            <button type="button" className={`px ${styles.avatar}`} onClick={tapOwnAvatar}>
+              {letter}
+            </button>
+          )}
           <strong className={styles.cardName}>{displayName}</strong>
           <small className={styles.cardHandle}>{formatHandleLevel(nick)}</small>
           <div className={styles.stats}>
@@ -228,6 +246,7 @@ export function ProfilePage({
         </form>
         {leaveButton(styles.leaveMobile)}
       </div>
+      {userId ? null : <GazyavaRain ref={gazyavaRef} />}
     </section>
   );
 }

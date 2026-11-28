@@ -1,0 +1,62 @@
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.drop {
+  position: absolute;
+  top: 0;
+  left: var(--left);
+  z-index: var(--z);
+  opacity: var(--opacity);
+  animation: fall var(--fall) linear forwards;
+  will-change: transform;
+}
+
+.drop img {
+  display: block;
+  width: var(--size);
+  height: auto;
+  transform-origin: 50% 50%;
+}
+
+.spin img {
+  animation: spin var(--spin) linear infinite;
+}
+
+.wobble img {
+  animation: wobble 0.85s ease-in-out infinite alternate;
+}
+
+.still img {
+  transform: rotate(var(--tilt));
+}
+
+@keyframes fall {
+  from {
+    transform: translate3d(0, -18vh, 0);
+  }
+
+  to {
+    transform: translate3d(var(--drift), 112vh, 0);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wobble {
+  from {
+    transform: rotate(-24deg);
+  }
+
+  to {
+    transform: rotate(24deg);
+  }
+}
