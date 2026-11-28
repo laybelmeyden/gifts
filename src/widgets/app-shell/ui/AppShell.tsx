@@ -4,7 +4,6 @@ import { t } from '@contracts/i18n';
 import type { NavCounts, NavKey } from '@contracts/nav';
 import { useSession } from '@entities/session';
 import { CREATE_WISHLIST_MODAL, CreateWishlistButton, CreateWishlistModal } from '@features/create-wishlist';
-import { NavVisibilityToggle } from '@features/toggle-nav-visibility';
 import { routes } from '@shared/config';
 import { cx, formatHandleLevel, nickFromName } from '@shared/lib';
 import { Logo, useModal, useToast } from '@shared/ui';
@@ -47,7 +46,6 @@ export function AppShell({ hiddenNav, counts, children }: AppShellProps) {
   const showToast = useToast();
   const { openModal } = useModal();
   const pathname = usePathname();
-  const [overrides, setOverrides] = useState<Partial<Record<NavKey, boolean>>>({});
   const [moreOpen, setMoreOpen] = useState(false);
   const [openedOn, setOpenedOn] = useState(pathname);
   if (openedOn !== pathname) {
@@ -59,7 +57,7 @@ export function AppShell({ hiddenNav, counts, children }: AppShellProps) {
   const name = user?.name?.trim() || t.common.defaultName;
   const handle = user ? formatHandleLevel(user.handle || nickFromName(name)) : '';
   const later = () => showToast(t.common.soon);
-  const isHidden = (key?: NavKey) => !!key && (overrides[key] ?? hiddenNav.includes(key));
+  const isHidden = (key?: NavKey) => !!key && hiddenNav.includes(key);
   const shown = (item: NavItem) => isAdmin || !isHidden(item.key);
   const items = isAdmin ? [...nav, ...staffNav] : nav.filter(shown);
   const extraNav = [
@@ -75,7 +73,6 @@ export function AppShell({ hiddenNav, counts, children }: AppShellProps) {
     extraNav.length > 0 ? 'more' : null,
   ];
   const moreActive = extraNav.some((item) => pathActive(pathname, item.href));
-  const setVisible = (key: NavKey, visible: boolean) => setOverrides((current) => ({ ...current, [key]: !visible }));
 
   function navControl(item: NavItem, className: string, label: string, onPick?: () => void, withCount = false) {
     const content = (
@@ -113,24 +110,14 @@ export function AppShell({ hiddenNav, counts, children }: AppShellProps) {
         <nav className={styles.nav} aria-label={t.nav.label}>
           {items.map((item) => {
             const active = pathActive(pathname, item.href);
-            const className = cx(
-              active && 'px',
-              styles.item,
-              active && styles.active,
-              isHidden(item.key) && styles.muted,
-              isAdmin && item.key && styles.withEye,
-            );
             return (
-              <div key={item.label} className={styles.navRow}>
-                {navControl(item, className, item.label, undefined, true)}
-                {isAdmin && item.key && (
-                  <NavVisibilityToggle
-                    className={styles.eye}
-                    navKey={item.key}
-                    label={item.label}
-                    visible={!isHidden(item.key)}
-                    onChange={setVisible}
-                  />
+              <div key={item.label}>
+                {navControl(
+                  item,
+                  cx(active && 'px', styles.item, active && styles.active),
+                  item.label,
+                  undefined,
+                  true,
                 )}
               </div>
             );
@@ -175,11 +162,8 @@ export function AppShell({ hiddenNav, counts, children }: AppShellProps) {
               const active = pathActive(pathname, item.href);
               return (
                 <div key={item.label} role="none">
-                  {navControl(
-                    item,
-                    cx(styles.moreItem, active && styles.moreItemActive, isHidden(item.key) && styles.muted),
-                    item.label,
-                    () => setMoreOpen(false),
+                  {navControl(item, cx(styles.moreItem, active && styles.moreItemActive), item.label, () =>
+                    setMoreOpen(false),
                   )}
                 </div>
               );

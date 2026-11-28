@@ -7,9 +7,7 @@ import { pixelFont, textFont } from '../styles/fonts';
 import '../styles/globals.css';
 
 function siteUrl() {
-  if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL;
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return 'http://localhost:3000';
+  return process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
 }
 
 const SITE_NAME = t.meta.siteName;

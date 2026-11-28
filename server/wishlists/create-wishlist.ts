@@ -21,8 +21,8 @@ export async function createWishlist(ownerId: string, input: unknown): Promise<C
 
   const list = parsed.data;
   const saved = await db.execute<{ id: string }>(sql`
-    insert into "wishlists" ("owner_id", "title", "occasion", "cover", "event_date", "visibility")
-    values (${ownerId}, ${list.title}, ${list.occasion}, ${list.cover}, ${list.date || null}, ${list.visibility})
+    insert into "wishlists" ("owner_id", "title", "occasion", "cover", "image_url", "event_date", "visibility")
+    values (${ownerId}, ${list.title}, ${list.occasion}, ${list.cover}, ${list.photoUrl || null}, ${list.date || null}, ${list.visibility})
     returning "id"
   `);
   return { ok: true, id: saved.rows[0]!.id };

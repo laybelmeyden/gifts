@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { nameSchema, passwordSchema } from './auth';
+import type { GiftCategory, GiftDesire } from './gift';
 import { t } from './i18n';
 import { handleSchema } from './profile';
 import type { UserRole } from './user';
@@ -11,6 +12,19 @@ export type AdminUser = {
   email: string;
   handle: string | null;
   role: UserRole;
+  listCount: number;
+  giftCount: number;
+};
+
+export type AdminStats = {
+  users: number;
+  lists: number;
+  gifts: number;
+  free: number;
+  booked: number;
+  received: number;
+  categories: { id: GiftCategory; count: number }[];
+  desires: { id: GiftDesire; count: number }[];
 };
 
 /** Пользователь, чьи вишлисты админ открыл из админки и управляет ими от его имени. */

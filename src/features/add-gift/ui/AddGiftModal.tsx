@@ -13,23 +13,40 @@ import {
 } from '@contracts/gift';
 import { t } from '@contracts/i18n';
 import { updateGift } from '@entities/gift';
+import { coverTone } from '@entities/wishlist';
 import { ApiError } from '@shared/api';
 import { cx, fieldErrors, type FieldErrors } from '@shared/lib';
 import { Button, Modal, useModal, useToast } from '@shared/ui';
 import { useRouter } from 'next/navigation';
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { createGift } from '../api/create-gift';
 import styles from './AddGiftModal.module.css';
 
 export const ADD_GIFT_MODAL = 'add-gift';
 
 const text = t.addGift;
+const PHOTO_PREVIEW_MS = 400;
 
 type AddGiftModalProps = {
   wishlistId: string;
   /** Если передан, модалка редактирует этот подарок вместо создания нового. */
   gift?: GiftDetail;
 };
+
+function isHttpUrl(value: string) {
+  return /^https?:\/\//i.test(value);
+}
 
 export function AddGiftModal({ wishlistId, gift }: AddGiftModalProps) {
   return (
@@ -43,7 +60,9 @@ function AddGiftForm({ wishlistId, gift }: AddGiftModalProps) {
   const router = useRouter();
   const showToast = useToast();
   const { closeModal } = useModal();
-  const photoSoonId = useId();
+  const coverFromUrlId = useId();
+  const photoUrlRef = useRef<HTMLInputElement>(null);
+  const existingImage = gift?.imageUrl ?? '';
   const [productUrl, setProductUrl] = useState(gift?.productUrl ?? '');
   const [title, setTitle] = useState(gift?.title ?? '');
   const [price, setPrice] = useState(gift?.price ?? '');
@@ -51,18 +70,46 @@ function AddGiftForm({ wishlistId, gift }: AddGiftModalProps) {
   const [desire, setDesire] = useState<GiftDesire>(gift?.desire ?? 'want');
   const [comment, setComment] = useState(gift?.comment ?? '');
   const [cover, setCover] = useState<GiftCover>(gift?.cover ?? 'gift');
-  const [photo] = useState(gift?.imageUrl ?? '');
-  const [usePhoto, setUsePhoto] = useState(!!gift?.imageUrl);
+  const [photoUrl, setPhotoUrl] = useState(isHttpUrl(existingImage) ? existingImage : '');
+  const [previewUrl, setPreviewUrl] = useState(existingImage);
+  const [photoBroken, setPhotoBroken] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
+  const showPhoto = Boolean(previewUrl) && !photoBroken;
+  const photoChosen = Boolean(photoUrl.trim()) || (previewUrl.startsWith('data:') && showPhoto);
 
-  // На тач-экранах подсказка при наведении не видна, поэтому дублируем её тостом.
-  const photoSoon = () => {
-    if (matchMedia('(hover: none)').matches) showToast(text.photoSoon);
-  };
+  useEffect(() => {
+    const trimmed = photoUrl.trim();
+    if (!trimmed) return;
+    const timer = window.setTimeout(() => {
+      setPreviewUrl(trimmed);
+      setPhotoBroken(false);
+    }, PHOTO_PREVIEW_MS);
+    return () => window.clearTimeout(timer);
+  }, [photoUrl]);
+
+  function hint(message: string) {
+    if (matchMedia('(hover: none)').matches) showToast(message);
+  }
 
   function clearError(field: string) {
     setErrors((current) => ({ ...current, [field]: undefined }));
+  }
+
+  function changePhotoUrl(next: string) {
+    setPhotoUrl(next);
+    if (!next.trim()) {
+      setPreviewUrl('');
+      setPhotoBroken(false);
+    }
+    clearError('photo');
+  }
+
+  function photoToSave() {
+    const trimmed = photoUrl.trim();
+    if (trimmed) return trimmed;
+    if (previewUrl.startsWith('data:')) return previewUrl;
+    return '';
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -75,7 +122,7 @@ function AddGiftForm({ wishlistId, gift }: AddGiftModalProps) {
       desire,
       comment,
       cover,
-      photo: usePhoto ? photo : '',
+      photo: photoToSave(),
     };
     const parsed = gift ? updateGiftSchema.safeParse(fields) : createGiftSchema.safeParse({ wishlistId, ...fields });
     if (!parsed.success) {
@@ -99,105 +146,112 @@ function AddGiftForm({ wishlistId, gift }: AddGiftModalProps) {
 
   return (
     <form className={styles.form} onSubmit={(event) => void save(event)} noValidate>
-      <Field label={text.productUrl} error={errors.productUrl}>
+      <Field label={text.name} error={errors.title}>
         <input
           className={styles.input}
-          name="productUrl"
-          value={productUrl}
-          placeholder={text.productUrlPlaceholder}
-          inputMode="url"
+          name="title"
+          value={title}
+          placeholder={text.namePlaceholder}
           autoComplete="off"
+          autoFocus
           onChange={(event) => {
-            setProductUrl(event.target.value);
-            clearError('productUrl');
+            setTitle(event.target.value);
+            clearError('title');
           }}
         />
-        <span className={cx(styles.icon, styles.linkIcon)} aria-hidden="true" />
       </Field>
 
       <div className={styles.main}>
-        <div className={styles.media}>
-          <div className={cx('px', styles.preview)}>
-            {usePhoto && photo ? (
-              // eslint-disable-next-line @next/next/no-img-element -- data URL из выбранного файла, next/image тут не нужен
-              <img src={photo} alt="" />
+        <span className={cx(styles.label, styles.coverLabel)}>{text.cover}</span>
+        <div className={styles.media} role="radiogroup" aria-label={text.cover}>
+          <div className={cx('px', styles.preview)} style={{ '--tone': coverTone[cover] } as CSSProperties}>
+            {showPhoto ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element -- превью по ссылке, next/image тут не нужен */}
+                <img src={previewUrl} alt="" onError={() => setPhotoBroken(true)} />
+                <button
+                  className={cx('px', styles.coverClear)}
+                  type="button"
+                  aria-label={text.clearPhoto}
+                  onClick={() => changePhotoUrl('')}
+                >
+                  <CloseMark />
+                </button>
+              </>
             ) : (
               <span className={cx(styles.coverIcon, styles[cover])} aria-hidden="true" />
             )}
           </div>
           <div className={styles.thumbs}>
             {GIFT_COVERS.map((item) => (
-              <button
-                key={item}
-                className={cx('px', styles.thumb, !usePhoto && cover === item && styles.selected)}
-                type="button"
-                aria-label={text.covers[item]}
-                aria-pressed={!usePhoto && cover === item}
-                onClick={() => {
-                  setCover(item);
-                  setUsePhoto(false);
-                }}
-              >
-                <span className={cx(styles.thumbIcon, styles[item])} aria-hidden="true" />
-              </button>
-            ))}
-            {photo ? (
-              <button
-                className={cx('px', styles.thumb, usePhoto && styles.selected)}
-                type="button"
-                aria-label={text.photo}
-                aria-pressed={usePhoto}
-                onClick={() => setUsePhoto(true)}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- data URL из выбранного файла, next/image тут не нужен */}
-                <img src={photo} alt="" />
-              </button>
-            ) : (
-              <span className={styles.soon} data-tip={text.photoSoon}>
+              <HintWrap key={item} locked={photoChosen} tip={text.coverFromUrl}>
                 <button
-                  className={cx(styles.thumb, styles.addThumb)}
+                  className={cx('px', styles.thumb, !photoChosen && cover === item && styles.selected)}
                   type="button"
-                  aria-label={`${text.addPhoto}. ${text.photoSoon}`}
-                  aria-disabled="true"
-                  onClick={photoSoon}
+                  role="radio"
+                  aria-checked={!photoChosen && cover === item}
+                  aria-disabled={photoChosen || undefined}
+                  aria-label={text.covers[item]}
+                  aria-describedby={photoChosen ? coverFromUrlId : undefined}
+                  style={{ '--tone': coverTone[item] } as CSSProperties}
+                  onClick={() => (photoChosen ? hint(text.coverFromUrl) : setCover(item))}
                 >
-                  <span className={cx(styles.thumbIcon, styles.plus)} aria-hidden="true" />
+                  <span className={cx(styles.thumbIcon, styles[item])} aria-hidden="true" />
                 </button>
-              </span>
-            )}
-          </div>
-          <span className={styles.soon} data-tip={text.photoSoon}>
+              </HintWrap>
+            ))}
             <button
-              className={cx('px', styles.upload)}
+              className={cx(styles.thumb, styles.addThumb)}
               type="button"
-              aria-disabled="true"
-              aria-describedby={photoSoonId}
-              onClick={photoSoon}
+              aria-label={text.addPhoto}
+              onClick={() => photoUrlRef.current?.focus()}
             >
-              <span className={cx(styles.icon, styles.camera)} aria-hidden="true" />
-              {text.uploadPhoto}
+              <span className={cx(styles.thumbIcon, styles.plus)} aria-hidden="true" />
             </button>
-            <span id={photoSoonId} hidden>
-              {text.photoSoon}
-            </span>
+          </div>
+          <span id={coverFromUrlId} hidden>
+            {text.coverFromUrl}
           </span>
-          {errors.photo && <span className={styles.error}>* {errors.photo}</span>}
         </div>
 
         <div className={styles.fields}>
-          <Field label={text.name} error={errors.title}>
+          <Field label={text.productUrl} error={errors.productUrl}>
             <input
               className={styles.input}
-              name="title"
-              value={title}
-              placeholder={text.namePlaceholder}
+              name="productUrl"
+              value={productUrl}
+              placeholder={text.productUrlPlaceholder}
+              inputMode="url"
               autoComplete="off"
-              autoFocus
               onChange={(event) => {
-                setTitle(event.target.value);
-                clearError('title');
+                setProductUrl(event.target.value);
+                clearError('productUrl');
               }}
             />
+            <span className={cx(styles.icon, styles.linkIcon)} aria-hidden="true" />
+          </Field>
+          <Field label={text.photoUrl} error={errors.photo}>
+            <input
+              ref={photoUrlRef}
+              className={styles.input}
+              name="photoUrl"
+              value={photoUrl}
+              placeholder={text.photoUrlPlaceholder}
+              inputMode="url"
+              autoComplete="off"
+              onChange={(event) => changePhotoUrl(event.target.value)}
+            />
+            {photoUrl || previewUrl.startsWith('data:') ? (
+              <button
+                className={styles.clear}
+                type="button"
+                aria-label={text.clearPhoto}
+                onClick={() => changePhotoUrl('')}
+              >
+                <CloseMark />
+              </button>
+            ) : null}
+            <span className={cx(styles.icon, styles.linkIcon)} aria-hidden="true" />
           </Field>
           <div className={styles.pair}>
             <Field label={text.price} error={errors.price}>
@@ -215,43 +269,32 @@ function AddGiftForm({ wishlistId, gift }: AddGiftModalProps) {
               />
             </Field>
             <Field label={text.category}>
-              <select
-                className={cx(styles.input, styles.select)}
-                name="category"
-                value={category}
-                onChange={(event) => setCategory(event.target.value as GiftCategory)}
-              >
-                {GIFT_CATEGORIES.map((item) => (
-                  <option key={item} value={item}>
-                    {text.categories[item]}
-                  </option>
-                ))}
-              </select>
-              <span className={styles.caret} aria-hidden="true" />
+              <CategorySelect value={category} onChange={setCategory} />
             </Field>
           </div>
-          <div className={styles.group} role="radiogroup" aria-label={text.desire}>
-            <span className={styles.label}>{text.desire}</span>
-            <div className={styles.desires}>
-              {GIFT_DESIRES.map((item, index) => (
-                <button
-                  key={item}
-                  className={cx('px', styles.desire, desire === item && styles.desireOn)}
-                  type="button"
-                  role="radio"
-                  aria-checked={desire === item}
-                  onClick={() => setDesire(item)}
-                >
-                  <span className={styles.hearts} aria-hidden="true">
-                    {Array.from({ length: index + 1 }, (_, heart) => (
-                      <span key={heart} className={styles.heart} />
-                    ))}
-                  </span>
-                  {text.desires[item]}
-                </button>
-              ))}
-            </div>
-          </div>
+        </div>
+      </div>
+
+      <div className={styles.group} role="radiogroup" aria-label={text.desire}>
+        <span className={styles.label}>{text.desire}</span>
+        <div className={styles.desires}>
+          {GIFT_DESIRES.map((item, index) => (
+            <button
+              key={item}
+              className={cx('px', styles.desire, desire === item && styles.desireOn)}
+              type="button"
+              role="radio"
+              aria-checked={desire === item}
+              onClick={() => setDesire(item)}
+            >
+              <span className={styles.hearts} aria-hidden="true">
+                {Array.from({ length: index + 1 }, (_, heart) => (
+                  <span key={heart} className={styles.heart} />
+                ))}
+              </span>
+              {text.desires[item]}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -294,5 +337,138 @@ function Field({ label, error, children }: { label: string; error?: string; chil
         </span>
       )}
     </label>
+  );
+}
+
+function CategorySelect({ value, onChange }: { value: GiftCategory; onChange: (next: GiftCategory) => void }) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        className={styles.selectTrigger}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {text.categories[value]}
+        <span className={styles.caret} aria-hidden="true" />
+      </button>
+      {open && (
+        <CategoryMenu
+          value={value}
+          triggerRef={triggerRef}
+          onSelect={(next) => {
+            onChange(next);
+            setOpen(false);
+          }}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function CategoryMenu({
+  value,
+  triggerRef,
+  onSelect,
+  onClose,
+}: {
+  value: GiftCategory;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  onSelect: (next: GiftCategory) => void;
+  onClose: () => void;
+}) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<{ top: number; left: number; width: number } | null>(null);
+
+  useLayoutEffect(() => {
+    function place() {
+      const trigger = triggerRef.current;
+      const menu = menuRef.current;
+      if (!trigger || !menu) return;
+      const control = trigger.closest('span') ?? trigger;
+      const rect = control.getBoundingClientRect();
+      const height = menu.offsetHeight;
+      const gap = 8;
+      const view = 12;
+      let top = rect.bottom + gap;
+      if (top + height > window.innerHeight - view) top = rect.top - height - gap;
+      if (top < view) top = view;
+      setPosition({ top, left: rect.left, width: rect.width });
+    }
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [triggerRef]);
+
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (menuRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
+      onClose();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      onClose();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onClose, triggerRef]);
+
+  return createPortal(
+    <div className={styles.menuGlow} style={position ?? { visibility: 'hidden', top: 0, left: 0 }}>
+      <div
+        ref={menuRef}
+        className={cx('px', styles.menu)}
+        style={position ? { width: position.width } : undefined}
+        role="listbox"
+        aria-label={text.category}
+      >
+        {GIFT_CATEGORIES.map((item) => (
+          <button
+            key={item}
+            className={cx(styles.menuItem, item === value && styles.menuItemOn)}
+            type="button"
+            role="option"
+            aria-selected={item === value}
+            onClick={() => onSelect(item)}
+          >
+            {text.categories[item]}
+          </button>
+        ))}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function HintWrap({ locked, tip, children }: { locked: boolean; tip: string; children: ReactNode }) {
+  if (!locked) return children;
+  return (
+    <span className={styles.soon} data-tip={tip}>
+      {children}
+    </span>
+  );
+}
+
+function CloseMark() {
+  return (
+    <svg viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square" />
+    </svg>
   );
 }

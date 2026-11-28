@@ -1,18 +1,18 @@
-# Gifts - список подарков
+# PixelGifts - список подарков
 
 Пиксельный фиолетовый сайт, где можно собрать список подарков своей мечты и поделиться им по ссылке.
 
-Сайт: https://gifts-plum-mu.vercel.app
+Сайт: https://pixelgifts.ru
 
 ## Стек
 
 - **Next.js 16** (App Router), React 19, TypeScript
 - **TanStack Query** - данные с сервера, **React Context** - сессия и интерфейс (модалки, тост)
 - **Better Auth** - вход по почте и паролю
-- **Postgres в Neon**, схема и миграции - **Drizzle ORM**
+- **Postgres** на VPS, схема и миграции - **Drizzle ORM**
 - **zod** - общие схемы проверки форм для фронтенда и API
 - CSS Modules
-- Хостинг - **Vercel**
+- Хостинг - VPS (FirstVDS), домен `pixelgifts.ru`
 
 ## Структура
 
@@ -48,10 +48,10 @@ npm run dev                  # http://localhost:3000
 
 | Переменная | Откуда |
 | --- | --- |
-| `DATABASE_URL` | Vercel → Storage → база Neon → `.env.local` |
-| `DATABASE_URL_UNPOOLED` | там же; нужна для миграций |
+| `DATABASE_URL` | Postgres: на проде `127.0.0.1:5432`, локально туннель или свой инстанс |
+| `DATABASE_URL_UNPOOLED` | то же, если пулера нет; нужна для миграций |
 | `BETTER_AUTH_SECRET` | случайная строка: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
-| `BETTER_AUTH_URL` | `http://localhost:3000` локально, адрес сайта на проде |
+| `BETTER_AUTH_URL` | `http://localhost:3000` локально, `https://pixelgifts.ru` на проде |
 
 ## Команды
 
@@ -67,6 +67,5 @@ npm run dev                  # http://localhost:3000
 
 ## Деплой
 
-Vercel собирает проект из ветки `main` автоматически. База Neon подключена к проекту
-через Vercel Marketplace, функции работают в регионе `fra1` рядом с базой.
+Сборка и `next start` на VPS за nginx. Postgres слушает только localhost.
 Миграции применяются вручную: `npm run db:migrate`.

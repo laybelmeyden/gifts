@@ -41,7 +41,12 @@ export function WishlistCard({
   return (
     <Link className={cx('px', styles.card)} href={href}>
       <div className={styles.cover} style={{ background: coverTone[list.cover] }}>
-        <CoverIcon cover={list.cover} className={styles.coverIcon} />
+        {list.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- внешняя ссылка из формы, next/image тут не нужен
+          <img src={list.imageUrl} alt="" />
+        ) : (
+          <CoverIcon cover={list.cover} className={styles.coverIcon} />
+        )}
       </div>
       <div className={styles.body}>
         <span className={cx(styles.badge, status.tone)}>{status.label}</span>

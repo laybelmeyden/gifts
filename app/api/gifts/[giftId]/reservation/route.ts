@@ -1,5 +1,6 @@
 import { t } from '@contracts/i18n';
 import { getSessionUser } from '@server/auth';
+import { limitUser } from '@server/rate-limit';
 import { cancelReservation, reserveGift, setPurchased } from '@server/reservations';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -11,6 +12,8 @@ const notFound = () => Response.json({ error: { code: 'not_found', message: t.ap
 export async function POST(request: Request, { params }: RouteContext<'/api/gifts/[giftId]/reservation'>) {
   const session = await getSessionUser();
   if (!session) return unauthorized();
+  const limited = await limitUser(session.id, 'reservations');
+  if (limited) return limited;
   const { giftId } = await params;
   if (!UUID.test(giftId)) return notFound();
 
@@ -34,6 +37,8 @@ export async function POST(request: Request, { params }: RouteContext<'/api/gift
 export async function PATCH(request: Request, { params }: RouteContext<'/api/gifts/[giftId]/reservation'>) {
   const session = await getSessionUser();
   if (!session) return unauthorized();
+  const limited = await limitUser(session.id, 'reservations');
+  if (limited) return limited;
   const { giftId } = await params;
   if (!UUID.test(giftId)) return notFound();
 
@@ -55,6 +60,8 @@ export async function PATCH(request: Request, { params }: RouteContext<'/api/gif
 export async function DELETE(_request: Request, { params }: RouteContext<'/api/gifts/[giftId]/reservation'>) {
   const session = await getSessionUser();
   if (!session) return unauthorized();
+  const limited = await limitUser(session.id, 'reservations');
+  if (limited) return limited;
   const { giftId } = await params;
   if (!UUID.test(giftId) || !(await cancelReservation(session.id, giftId))) return notFound();
   return new Response(null, { status: 204 });

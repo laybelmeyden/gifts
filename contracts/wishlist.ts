@@ -19,8 +19,16 @@ export const OCCASION_COVERS: Record<WishlistOccasion, WishlistCover> = {
 };
 
 export const WISHLIST_TITLE_MAX = 80;
+export const WISHLIST_URL_MAX = 2000;
 
 const v = t.createWishlist.validation;
+
+const photoUrlSchema = z
+  .string()
+  .trim()
+  .max(WISHLIST_URL_MAX, v.urlFormat)
+  .transform((value) => (value && !/^https?:\/\//i.test(value) ? `https://${value}` : value))
+  .refine((value) => value === '' || z.url().safeParse(value).success, v.urlFormat);
 
 function isIsoDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -33,6 +41,7 @@ export const createWishlistSchema = z.object({
   occasion: z.enum(WISHLIST_OCCASIONS),
   date: z.string().refine((value) => value === '' || isIsoDate(value), v.dateFormat),
   cover: z.enum(WISHLIST_COVERS),
+  photoUrl: photoUrlSchema,
   visibility: z.enum(WISHLIST_VISIBILITIES),
 });
 
@@ -43,6 +52,7 @@ export type WishlistSummary = {
   title: string;
   occasion: WishlistOccasion;
   cover: WishlistCover;
+  imageUrl: string | null;
   /** `YYYY-MM-DD` или null, если дата не задана. */
   date: string | null;
   /** Дней до даты: 0 - сегодня, меньше нуля - уже прошла. */

@@ -2,12 +2,15 @@ import { t } from '@contracts/i18n';
 import { ownerOfWishlist } from '@server/admin';
 import { getSessionUser } from '@server/auth';
 import { createGift } from '@server/gifts';
+import { limitUser } from '@server/rate-limit';
 
 export async function POST(request: Request) {
   const session = await getSessionUser();
   if (!session) {
     return Response.json({ error: { code: 'unauthorized', message: t.api.unauthorized } }, { status: 401 });
   }
+  const limited = await limitUser(session.id, 'gifts');
+  if (limited) return limited;
 
   let body: unknown;
   try {

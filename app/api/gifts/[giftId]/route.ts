@@ -2,6 +2,7 @@ import { t } from '@contracts/i18n';
 import { ownerOfGift } from '@server/admin';
 import { getSessionUser } from '@server/auth';
 import { deleteGift, updateGift } from '@server/gifts';
+import { limitUser } from '@server/rate-limit';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -12,6 +13,8 @@ const notFound = () => Response.json({ error: { code: 'not_found', message: t.ap
 export async function PATCH(request: Request, { params }: RouteContext<'/api/gifts/[giftId]'>) {
   const session = await getSessionUser();
   if (!session) return unauthorized();
+  const limited = await limitUser(session.id, 'gifts');
+  if (limited) return limited;
   const { giftId } = await params;
   if (!UUID.test(giftId)) return notFound();
 
@@ -35,6 +38,8 @@ export async function PATCH(request: Request, { params }: RouteContext<'/api/gif
 export async function DELETE(_request: Request, { params }: RouteContext<'/api/gifts/[giftId]'>) {
   const session = await getSessionUser();
   if (!session) return unauthorized();
+  const limited = await limitUser(session.id, 'gifts');
+  if (limited) return limited;
   const { giftId } = await params;
   if (!UUID.test(giftId) || !(await deleteGift(await ownerOfGift(session, giftId), giftId))) return notFound();
   return new Response(null, { status: 204 });

@@ -28,6 +28,7 @@
 .control {
   position: relative;
   display: flex;
+  gap: 10px;
   align-items: center;
   height: 48px;
   padding: 0 16px;
@@ -88,18 +89,39 @@
   background-color: var(--ink);
 }
 
-/* Нативный календарь открываем через showPicker(), само поле не показываем. */
-.picker {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 0;
+.clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
   padding: 0;
   border: 0;
-  opacity: 0;
-  pointer-events: none;
-  color-scheme: dark;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.clear:hover {
+  color: var(--ink);
+}
+
+.clear svg {
+  width: 12px;
+  height: 12px;
+}
+
+.main {
+  display: grid;
+  grid-template-columns: 206px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 10px 20px;
+  align-items: start;
+}
+
+.coverLabel {
+  grid-column: 1;
+  grid-row: 1;
 }
 
 .chips {
@@ -134,50 +156,167 @@
   color: var(--ink);
 }
 
-.chip:hover:not(.chipOn) {
+.chip:hover:not(.chipOn, [aria-disabled='true']) {
   opacity: 0.7;
 }
 
-.row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 20px;
-  align-items: start;
-}
-
-.covers {
+.media {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  grid-column: 1;
+  grid-row: 2;
+  gap: 10px;
 }
 
-.cover {
+.preview {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  height: 175px;
+  overflow: hidden;
+}
+
+:global(.px).preview {
+  --px-fill: var(--tone, var(--card));
+  --px-line: var(--line);
+}
+
+.preview img,
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coverClear {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  color: var(--lilac);
+  color: var(--ink);
   cursor: pointer;
 }
 
-:global(.px).cover {
-  --px-fill: var(--tone);
-  --px-line: var(--tone);
+:global(.px).coverClear {
+  --px-fill: rgb(7 4 13 / 78%);
+  --px-line: var(--lilac);
 }
 
-:global(.px).cover.coverOn {
-  --px-fill: var(--bg);
-  --px-line: var(--ink);
-  color: var(--ink);
-}
-
-.cover:hover:not(.coverOn) {
+.coverClear:hover {
   opacity: 0.7;
 }
 
-.coverIcon {
+.coverClear svg {
+  width: 12px;
+  height: 12px;
+}
+
+.previewIcon.previewIcon {
+  width: 72px;
+  height: 72px;
+  color: var(--lilac);
+}
+
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.thumbs .soon::after {
+  left: 0;
+  transform: translate(0, 4px);
+}
+
+@media (hover: hover) {
+  .thumbs .soon:hover::after,
+  .thumbs .soon:focus-within::after {
+    transform: translate(0, 0);
+  }
+}
+
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 46px;
+  padding: 0;
+  cursor: pointer;
+}
+
+:global(.px).thumb {
+  --px-fill: var(--tone);
+  --px-line: var(--line);
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--px-fill), var(--px-fill)) padding-box,
+    linear-gradient(var(--px-line), var(--px-line)) border-box;
+}
+
+:global(.px).thumb.selected {
+  --px-line: var(--pink);
+}
+
+.thumb:hover:not([aria-disabled='true']) {
+  opacity: 0.7;
+}
+
+.thumbIcon.thumbIcon {
   width: 20px;
   height: 20px;
+  color: var(--lilac);
+}
+
+.addThumb {
+  border: 2px dashed var(--lilac);
+  background: transparent;
+}
+
+.plus {
+  background-color: var(--lilac);
+  mask: url('/sidebar/plus.png') center / contain no-repeat;
+  -webkit-mask: url('/sidebar/plus.png') center / contain no-repeat;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  grid-column: 2;
+  grid-row: 2;
+  gap: 20px;
+}
+
+.visibilityToggle {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.visibilityToggle:hover {
+  opacity: 0.5;
+}
+
+.chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--muted);
+  clip-path: polygon(0 30%, 100% 30%, 50% 78%);
+  transform: translateY(-1px);
+}
+
+.chevronUp {
+  clip-path: polygon(50% 22%, 100% 70%, 0 70%);
 }
 
 .access {
@@ -222,6 +361,11 @@
   position: relative;
   display: grid;
   min-width: 0;
+}
+
+.soon > [aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .soon::after {
@@ -285,6 +429,11 @@
   -webkit-mask-image: url('/sidebar/link.png');
 }
 
+.control .linkIcon {
+  flex: none;
+  color: var(--faint);
+}
+
 .friendsIcon {
   mask-image: url('/sidebar/friends.png');
   -webkit-mask-image: url('/sidebar/friends.png');
@@ -330,13 +479,20 @@
 }
 
 @media (max-width: 700px) {
-  .row,
-  .access {
+  .main {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
   }
 
-  .covers {
-    flex-wrap: wrap;
+  .coverLabel,
+  .media,
+  .fields {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .access {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .option {

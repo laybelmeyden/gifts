@@ -64,6 +64,13 @@
       "when": 1795375709698,
       "tag": "0008_reservation-purchased",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795400000000,
+      "tag": "0009_wishlist-image",
+      "breakpoints": true
     }
   ]
 }

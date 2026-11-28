@@ -7,21 +7,16 @@ import { USER_ROLES } from '../../contracts/user';
 import { db } from '../db';
 import * as schema from '../db/schema';
 
-// Прод - BETTER_AUTH_URL; превью-деплои Vercel - их собственный адрес; локально - localhost.
 function resolveBaseUrl(): string {
-  if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL;
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return 'http://localhost:3000';
+  return process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
 }
 
-const extraOrigins = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
-  .filter((host): host is string => Boolean(host))
-  .map((host) => `https://${host}`);
+const siteOrigins = ['https://pixelgifts.ru', 'https://www.pixelgifts.ru'];
 
 export const auth = betterAuth({
   appName: 'PixelGifts',
   baseURL: resolveBaseUrl(),
-  trustedOrigins: extraOrigins,
+  trustedOrigins: siteOrigins,
   database: drizzleAdapter(db, { provider: 'pg', schema }),
   emailAndPassword: {
     enabled: true,
@@ -51,7 +46,20 @@ export const auth = betterAuth({
     },
   },
   rateLimit: {
+    enabled: true,
     storage: 'database',
+    window: 60,
+    max: 40,
+    customRules: {
+      '/sign-in/*': { window: 60, max: 8 },
+      '/sign-up/*': { window: 60, max: 3 },
+    },
+  },
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: ['x-forwarded-for', 'x-real-ip'],
+      trustedProxies: ['127.0.0.1', '::1'],
+    },
   },
   plugins: [nextCookies()],
 });

@@ -1,12 +1,15 @@
 import { t } from '@contracts/i18n';
 import { getSessionUser } from '@server/auth';
 import { updateProfile } from '@server/profile';
+import { limitUser } from '@server/rate-limit';
 
 export async function PATCH(request: Request) {
   const session = await getSessionUser();
   if (!session) {
     return Response.json({ error: { code: 'unauthorized', message: t.api.unauthorized } }, { status: 401 });
   }
+  const limited = await limitUser(session.id, 'profile');
+  if (limited) return limited;
 
   let body: unknown;
   try {

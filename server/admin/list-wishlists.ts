@@ -10,6 +10,7 @@ export async function listAllWishlists(): Promise<AdminWishlist[]> {
       w."title",
       w."occasion",
       w."cover",
+      w."image_url" as "imageUrl",
       to_char(w."event_date", 'YYYY-MM-DD') as "date",
       (w."event_date" - current_date) as "daysLeft",
       count(g."id")::int as "giftCount",

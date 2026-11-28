@@ -124,7 +124,12 @@ function ShareContent({ list, ownerName }: { list: WishlistDetail; ownerName?: s
       <p className={styles.kicker}>{text.card}</p>
       <div className={cx('px', styles.card)}>
         <span className={cx('px', styles.cover)} style={{ '--tone': coverTone[list.cover] } as CSSProperties}>
-          <CoverIcon cover={list.cover} className={styles.coverIcon} />
+          {list.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- внешняя ссылка из формы, next/image тут не нужен
+            <img src={list.imageUrl} alt="" />
+          ) : (
+            <CoverIcon cover={list.cover} className={styles.coverIcon} />
+          )}
         </span>
         <span className={styles.cardText}>
           <strong>{invite}</strong>

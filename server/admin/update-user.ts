@@ -42,9 +42,19 @@ export async function updateUser(userId: string, input: unknown): Promise<Update
       "handle" = coalesce(${handle}, "handle"),
       "updated_at" = now()
     where "id" = ${userId}
-    returning "id", "name", "email", "handle", "role"
+    returning
+      "id",
+      "name",
+      "email",
+      "handle",
+      "role",
+      (select count(*)::int from "wishlists" w where w."owner_id" = "user"."id") as "listCount",
+      (select count(*)::int from "gifts" g where g."owner_id" = "user"."id") as "giftCount"
   `);
   const user = saved.rows[0];
   if (!user) return { ok: false, status: 404, code: 'not_found', message: t.api.userNotFound };
-  return { ok: true, user };
+  return {
+    ok: true,
+    user: { ...user, listCount: Number(user.listCount) || 0, giftCount: Number(user.giftCount) || 0 },
+  };
 }

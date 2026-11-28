@@ -61,26 +61,6 @@
   opacity: 0.5;
 }
 
-.withEye {
-  gap: 10px;
-  padding-right: 42px;
-}
-
-.navRow {
-  position: relative;
-}
-
-.navRow .eye {
-  position: absolute;
-  top: 50%;
-  right: 10px;
-  transform: translateY(-50%);
-}
-
-.muted {
-  opacity: 0.4;
-}
-
 :global(.px).active {
   --px-fill: var(--bg);
   --px-line: var(--lilac);

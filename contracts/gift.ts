@@ -37,8 +37,17 @@ const productUrlSchema = z
 
 const photoSchema = z
   .string()
+  .trim()
   .max(GIFT_PHOTO_MAX, v.photoTooBig)
-  .refine((value) => value === '' || /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(value), v.photoFormat);
+  .transform((value) => {
+    if (!value || value.startsWith('data:') || /^https?:\/\//i.test(value)) return value;
+    return `https://${value}`;
+  })
+  .refine((value) => {
+    if (value === '') return true;
+    if (value.startsWith('data:')) return /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(value);
+    return z.url().safeParse(value).success;
+  }, v.urlFormat);
 
 const giftFields = {
   productUrl: productUrlSchema,

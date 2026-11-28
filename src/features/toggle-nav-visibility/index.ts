@@ -1,1 +1,1 @@
-export { NavVisibilityToggle } from './ui/NavVisibilityToggle';
+export { NavVisibilitySettings } from './ui/NavVisibilitySettings';

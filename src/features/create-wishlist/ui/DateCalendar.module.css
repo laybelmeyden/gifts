@@ -1,0 +1,126 @@
+.glow {
+  position: fixed;
+  z-index: 40;
+  filter: drop-shadow(0 0 18px rgb(124 77 255 / 45%));
+}
+
+.popup {
+  width: 292px;
+  padding: 14px;
+}
+
+:global(.px).popup {
+  --px-fill: var(--raised);
+  --px-line: var(--lilac);
+}
+
+.head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.month {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  font-family: var(--font-text), monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.nav {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  cursor: pointer;
+}
+
+:global(.px).nav {
+  --px-fill: var(--card);
+  --px-line: var(--line);
+}
+
+:global(.px).nav:hover {
+  --px-line: var(--lilac);
+}
+
+.arrow {
+  width: 8px;
+  height: 8px;
+  background: var(--lilac);
+}
+
+.prev {
+  clip-path: polygon(70% 0, 22% 50%, 70% 100%);
+}
+
+.next {
+  clip-path: polygon(30% 0, 78% 50%, 30% 100%);
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 12px 0 6px;
+}
+
+.weekday {
+  color: var(--muted);
+  font-family: var(--font-text), monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.day {
+  height: 34px;
+  padding: 2px 0 0;
+  color: var(--ink);
+  font-family: var(--font-text), monospace;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:global(.px).day {
+  --px-fill: transparent;
+  --px-line: transparent;
+}
+
+:global(.px).day:hover:not(.selected) {
+  --px-fill: #2c2045;
+  --px-line: #2c2045;
+}
+
+.outside {
+  color: var(--faint);
+}
+
+:global(.px).today:not(.selected) {
+  --px-line: var(--lilac);
+  color: var(--lilac);
+}
+
+:global(.px).day.selected {
+  --px-fill: var(--accent);
+  --px-line: var(--lilac);
+  color: var(--ink);
+}
