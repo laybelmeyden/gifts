@@ -213,9 +213,14 @@
 .preview {
   position: relative;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   height: 175px;
   overflow: hidden;
+}
+
+.preview > * {
+  grid-area: 1 / 1;
 }
 
 :global(.px).preview {
@@ -231,10 +236,6 @@
 }
 
 .coverClear {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1;
   display: grid;
   place-items: center;
   width: 28px;
@@ -245,6 +246,10 @@
 }
 
 :global(.px).coverClear {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
   --px-fill: rgb(7 4 13 / 78%);
   --px-line: var(--lilac);
 }
