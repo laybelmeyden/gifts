@@ -1,4 +1,5 @@
 import { t } from '@contracts/i18n';
+import { YANDEX_VERIFICATION } from '@contracts/seo';
 import type { SessionUser } from '@contracts/user';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
@@ -29,6 +30,14 @@ export const rootMetadata: Metadata = {
   title: {
     default: SITE_TITLE,
     template: `${SITE_NAME} - %s`,
+  },
+  verification: { yandex: YANDEX_VERIFICATION },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', type: 'image/x-icon' },
+      { url: '/favicon.png', sizes: '120x120', type: 'image/png' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+    ],
   },
 };
 
