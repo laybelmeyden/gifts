@@ -12,6 +12,8 @@ export const routes = {
   reserved: (wishlistId: string, giftId: string) =>
     `/w/${encodeURIComponent(wishlistId)}/${encodeURIComponent(giftId)}/reserved`,
   giving: '/giving',
+  friends: '/friends',
+  calendar: '/calendar',
   profile: '/profile',
   userList: (userId: string) => `/u/${encodeURIComponent(userId)}`,
   admin: '/admin',

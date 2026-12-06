@@ -1,11 +1,14 @@
 import 'server-only';
 import { sql } from 'drizzle-orm';
+import { asShowBookings } from '../../contracts/gift';
 import type { ProfileFields } from '../../contracts/profile';
 import { db } from '../db';
 
 export async function getUserProfile(userId: string): Promise<ProfileFields | null> {
   const result = await db.execute<ProfileFields>(
-    sql`select "name", "email", "handle", "birthday" from "user" where "id" = ${userId} limit 1`,
+    sql`select "name", "email", "handle", "birthday", "show_bookings" as "showBookings" from "user" where "id" = ${userId} limit 1`,
   );
-  return result.rows[0] ?? null;
+  const profile = result.rows[0];
+  if (!profile) return null;
+  return { ...profile, showBookings: asShowBookings(profile.showBookings) };
 }

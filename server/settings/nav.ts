@@ -9,10 +9,13 @@ export async function getHiddenNav(): Promise<NavKey[]> {
 }
 
 export async function getNavCounts(userId: string): Promise<NavCounts> {
-  const result = await db.execute<{ lists: number; giving: number }>(sql`
+  const result = await db.execute<{ lists: number; giving: number; friends: number }>(sql`
     select
       (select count(*)::int from "wishlists" where "owner_id" = ${userId}) as "lists",
-      (select count(*)::int from "reservations" where "user_id" = ${userId}) as "giving"
+      (select count(*)::int from "reservations" where "user_id" = ${userId}) as "giving",
+      (select count(*)::int from "wishlist_follows" f
+        join "wishlists" w on w."id" = f."wishlist_id"
+        where f."user_id" = ${userId} and w."visibility" = 'link') as "friends"
   `);
   return result.rows[0] ?? {};
 }

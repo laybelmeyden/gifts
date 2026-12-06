@@ -15,6 +15,7 @@ export const user = pgTable('user', {
   role: userRole('role').notNull().default('user'),
   handle: text('handle').unique(),
   birthday: text('birthday'),
+  showBookings: boolean('show_bookings').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()

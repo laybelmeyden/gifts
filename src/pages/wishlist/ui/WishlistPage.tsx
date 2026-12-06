@@ -1,17 +1,18 @@
 'use client';
 
 import type { ManagedUser } from '@contracts/admin';
-import { GIFT_CATEGORIES, type GiftCategory } from '@contracts/gift';
+import { asShowBookings, GIFT_CATEGORIES, type GiftCategory } from '@contracts/gift';
 import { t } from '@contracts/i18n';
 import type { WishlistDetail } from '@contracts/wishlist';
 import { GiftRow } from '@entities/gift';
 import { CoverIcon, coverTone } from '@entities/wishlist';
 import { AddGiftButton, AddGiftModal } from '@features/add-gift';
+import { CreateWishlistModal, EDIT_WISHLIST_MODAL } from '@features/create-wishlist';
 import { WishlistMenu } from '@features/delete-wishlist';
 import { ShareWishlist } from '@features/share-wishlist';
 import { TILE, WISHLIST_STACK_PAGE_SIZE, routes } from '@shared/config';
 import { cx, ruPlural, useFitPageSize, usePaged } from '@shared/lib';
-import { FitGrid, Pagination } from '@shared/ui';
+import { FitGrid, Pagination, useModal } from '@shared/ui';
 import { HeroScene } from '@widgets/hero-scene';
 import Link from 'next/link';
 import { useState, type CSSProperties } from 'react';
@@ -36,6 +37,7 @@ type WishlistPageProps = {
 };
 
 export function WishlistPage({ list, managedUser }: WishlistPageProps) {
+  const { openModal } = useModal();
   const [filter, setFilter] = useState<GiftCategory | 'all'>('all');
   const { gridRef, pageSize, columns } = useFitPageSize(TILE.giftRow, {
     singleColumnPageSize: WISHLIST_STACK_PAGE_SIZE,
@@ -91,7 +93,12 @@ export function WishlistPage({ list, managedUser }: WishlistPageProps) {
             <span className={styles.plus} aria-hidden="true" />
             {text.addGift}
           </AddGiftButton>
-          <WishlistMenu wishlistId={list.id} title={list.title} redirectTo={listsHref} />
+          <WishlistMenu
+            wishlistId={list.id}
+            title={list.title}
+            redirectTo={listsHref}
+            onEdit={() => openModal(EDIT_WISHLIST_MODAL)}
+          />
         </div>
       </header>
 
@@ -110,10 +117,12 @@ export function WishlistPage({ list, managedUser }: WishlistPageProps) {
                 <span className={styles.fill} style={{ width: `${(booked / total) * 100}%` }} />
               </span>
             </div>
-            <p className={styles.secret}>
-              <span className={cx(styles.icon, styles.eyeIcon)} aria-hidden="true" />
-              {text.secret}
-            </p>
+            {asShowBookings(list.showBookings) && (
+              <p className={styles.secret}>
+                <span className={cx(styles.icon, styles.eyeIcon)} aria-hidden="true" />
+                {text.secret}
+              </p>
+            )}
           </div>
 
           <div className={styles.toolbar}>
@@ -162,6 +171,7 @@ export function WishlistPage({ list, managedUser }: WishlistPageProps) {
       )}
 
       <AddGiftModal wishlistId={list.id} />
+      <CreateWishlistModal wishlist={list} />
     </section>
   );
 }

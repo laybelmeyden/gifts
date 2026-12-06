@@ -6,8 +6,17 @@ import { updateProfile, updateUserProfile } from '@features/edit-profile';
 import { GazyavaRain, type GazyavaRainHandle } from '@features/gazyava';
 import { authClient, ApiError } from '@shared/api';
 import { routes } from '@shared/config';
-import { fieldErrors, formatHandleLevel, nickFromName, ruPlural, type FieldErrors } from '@shared/lib';
-import { Button, Input, Switch, useToast } from '@shared/ui';
+import {
+  fieldErrors,
+  formatHandleLevel,
+  fromShortDate,
+  maskShortDate,
+  nickFromName,
+  ruPlural,
+  toShortDate,
+  type FieldErrors,
+} from '@shared/lib';
+import { Button, DateCalendar, Input, Switch, useToast } from '@shared/ui';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import styles from './ProfilePage.module.css';
@@ -21,11 +30,11 @@ type ProfilePageProps = {
   email: string;
   handle: string | null;
   birthday: string | null;
+  showBookings: boolean;
   stats: ProfileStats;
 };
 
 const text = t.profile;
-const settingKeys = ['bookings', 'friends', 'mail', 'visibility'] as const;
 
 export function ProfilePage({
   userId,
@@ -34,6 +43,7 @@ export function ProfilePage({
   email: initialEmail,
   handle: initialHandle,
   birthday: initialBirthday,
+  showBookings: initialShowBookings,
   stats: { lists, wishes, received },
 }: ProfilePageProps) {
   const router = useRouter();
@@ -45,13 +55,10 @@ export function ProfilePage({
   const [handle, setHandle] = useState(initialHandle ?? nickFromName(initialName));
   const [email, setEmail] = useState(initialEmail);
   const [birthday, setBirthday] = useState(initialBirthday ?? '');
-  const [toggles, setToggles] = useState({
-    bookings: true,
-    friends: true,
-    mail: false,
-    visibility: true,
-  });
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [showBookings, setShowBookings] = useState(initialShowBookings);
   const gazyavaRef = useRef<GazyavaRainHandle>(null);
+  const birthdayControlRef = useRef<HTMLSpanElement>(null);
   const avatarClicks = useRef(0);
   const nick = handle.trim() || nickFromName(name);
   const displayName = name.trim() || t.common.defaultName;
@@ -102,6 +109,7 @@ export function ProfilePage({
       handle,
       email,
       birthday,
+      showBookings,
     });
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error));
@@ -115,6 +123,7 @@ export function ProfilePage({
       setHandle(saved.handle ?? parsed.data.handle);
       setEmail(saved.email);
       setBirthday(saved.birthday ?? '');
+      setShowBookings(saved.showBookings);
       showToast(text.saved);
       router.refresh();
     } catch (error) {
@@ -209,35 +218,55 @@ export function ProfilePage({
                 setErrors((current) => ({ ...current, email: undefined }));
               }}
             />
-            <Input
-              label={t.fields.birthday}
-              name="birthday"
-              value={birthday}
-              placeholder={t.fields.birthdayPlaceholder}
-              error={errors.birthday}
-              end={<CalendarIcon className={styles.calendar} />}
-              onChange={(event) => {
-                setBirthday(event.target.value);
-                setErrors((current) => ({ ...current, birthday: undefined }));
-              }}
-            />
+            <div className={styles.birthday}>
+              <Input
+                label={t.fields.birthday}
+                name="birthday"
+                value={birthday}
+                placeholder={t.fields.birthdayPlaceholder}
+                inputMode="numeric"
+                autoComplete="bday"
+                error={errors.birthday}
+                controlRef={birthdayControlRef}
+                end={
+                  <button
+                    className={styles.calendar}
+                    type="button"
+                    aria-label={t.createWishlist.pickDate}
+                    aria-expanded={calendarOpen}
+                    aria-haspopup="dialog"
+                    onClick={() => setCalendarOpen((open) => !open)}
+                  />
+                }
+                onChange={(event) => {
+                  setBirthday(maskShortDate(event.target.value));
+                  setErrors((current) => ({ ...current, birthday: undefined }));
+                }}
+              />
+              {calendarOpen && (
+                <DateCalendar
+                  value={fromShortDate(birthday)}
+                  anchorRef={birthdayControlRef}
+                  onSelect={(next) => {
+                    setBirthday(toShortDate(next));
+                    setErrors((current) => ({ ...current, birthday: undefined }));
+                    setCalendarOpen(false);
+                  }}
+                  onClose={() => setCalendarOpen(false)}
+                />
+              )}
+            </div>
           </div>
 
           <p className={styles.kicker}>{text.settingsTitle}</p>
           <div className={styles.settings}>
-            {settingKeys.map((key) => (
-              <div key={key} className={styles.setting}>
-                <span>
-                  <strong>{text.settings[key].title}</strong>
-                  <small>{text.settings[key].hint}</small>
-                </span>
-                <Switch
-                  checked={toggles[key]}
-                  label={text.settings[key].title}
-                  onChange={(checked) => setToggles((value) => ({ ...value, [key]: checked }))}
-                />
-              </div>
-            ))}
+            <div className={styles.setting}>
+              <span>
+                <strong>{text.settings.bookings.title}</strong>
+                <small>{text.settings.bookings.hint}</small>
+              </span>
+              <Switch checked={showBookings} label={text.settings.bookings.title} onChange={setShowBookings} />
+            </div>
           </div>
 
           <Button type="submit" className={styles.save} loading={saving}>
@@ -248,14 +277,5 @@ export function ProfilePage({
       </div>
       {userId ? null : <GazyavaRain ref={gazyavaRef} />}
     </section>
-  );
-}
-
-function CalendarIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <rect x="2" y="3" width="12" height="11" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M2 7h12M5 2v3M11 2v3" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
   );
 }

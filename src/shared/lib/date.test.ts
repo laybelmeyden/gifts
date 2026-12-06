@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { yearFromShort } from '@contracts/profile';
 import {
   calendarCells,
   formatDateParts,
   fromIsoDate,
+  fromShortDate,
+  isoFromParts,
   maskDate,
+  maskShortDate,
   parseDateParts,
   sameDate,
   shiftMonth,
   toIsoDate,
+  toShortDate,
+  yearGrid,
+  yearGridStart,
 } from './date';
 
 describe('maskDate', () => {
@@ -19,6 +26,30 @@ describe('maskDate', () => {
 
   it('cuts extra digits', () => {
     expect(maskDate('2410202699')).toBe('24.10.2026');
+  });
+});
+
+describe('maskShortDate', () => {
+  it('masks a birthday as dd.mm.yy', () => {
+    expect(maskShortDate('150396')).toBe('15.03.96');
+    expect(maskShortDate('15.03.96')).toBe('15.03.96');
+    expect(maskShortDate('15039699')).toBe('15.03.96');
+  });
+});
+
+describe('short year', () => {
+  it('picks the century from the last 100 years', () => {
+    expect(yearFromShort(24, 2026)).toBe(2024);
+    expect(yearFromShort(26, 2026)).toBe(2026);
+    expect(yearFromShort(27, 2026)).toBe(1927);
+    expect(yearFromShort(96, 2026)).toBe(1996);
+  });
+
+  it('converts between the calendar date and the short mask', () => {
+    expect(fromShortDate('15.03.96', 2026)).toBe('15.03.1996');
+    expect(fromShortDate('15.03', 2026)).toBe('15.03.2026');
+    expect(toShortDate('15.03.1996')).toBe('15.03.96');
+    expect(toShortDate('06.12.2000')).toBe('06.12.00');
   });
 });
 
@@ -60,6 +91,14 @@ describe('calendarCells', () => {
   });
 });
 
+describe('yearGrid', () => {
+  it('builds a 12-year block that contains the year', () => {
+    expect(yearGrid(2026)).toEqual([2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027]);
+    expect(yearGridStart(2016)).toBe(2016);
+    expect(yearGridStart(2015)).toBe(2004);
+  });
+});
+
 describe('shiftMonth / sameDate / formatDateParts', () => {
   it('wraps December into the next year', () => {
     expect(shiftMonth(2026, 11, 1)).toEqual({ year: 2027, month: 0 });
@@ -71,5 +110,6 @@ describe('shiftMonth / sameDate / formatDateParts', () => {
     expect(sameDate(a, a)).toBe(true);
     expect(sameDate(null, a)).toBe(false);
     expect(formatDateParts(a)).toBe('24.10.2026');
+    expect(isoFromParts(a)).toBe('2026-10-24');
   });
 });

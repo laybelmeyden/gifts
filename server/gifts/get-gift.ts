@@ -1,6 +1,6 @@
 import 'server-only';
 import { sql } from 'drizzle-orm';
-import type { OwnerGiftDetail } from '../../contracts/gift';
+import { asShowBookings, ownerBookingFor, type OwnerGiftDetail } from '../../contracts/gift';
 import type { SharedGiftDetail } from '../../contracts/reservation';
 import { db } from '../db';
 import { giftStatus, ownerBooking } from '../reservations/gift-status';
@@ -26,13 +26,17 @@ export async function getGift(ownerId: string, wishlistId: string, giftId: strin
   if (!UUID.test(wishlistId) || !UUID.test(giftId)) return null;
 
   const result = await db.execute<OwnerGiftDetail>(sql`
-    select ${columns}, ${ownerBooking} as "booking"
+    select ${columns}, ${ownerBooking} as "booking", coalesce(u."show_bookings", true) as "showBookings"
     from "gifts" g
     join "wishlists" w on w."id" = g."wishlist_id"
+    join "user" u on u."id" = w."owner_id"
     left join "reservations" r on r."gift_id" = g."id"
     where g."id" = ${giftId} and w."id" = ${wishlistId} and w."owner_id" = ${ownerId}
   `);
-  return result.rows[0] ?? null;
+  const row = result.rows[0];
+  if (!row) return null;
+  const showBookings = asShowBookings(row.showBookings);
+  return { ...row, showBookings, booking: ownerBookingFor(showBookings, row.booking) };
 }
 
 /** Подарок по ссылке: доступен, пока его вишлист открыт всем по ссылке. `own` - смотрит хозяин. */

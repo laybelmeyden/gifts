@@ -215,7 +215,18 @@ button.avatar {
 
 .calendar {
   flex: none;
-  color: var(--faint);
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background-color: var(--muted);
+  cursor: pointer;
+  mask: url('/sidebar/calendar.png') center / contain no-repeat;
+  -webkit-mask: url('/sidebar/calendar.png') center / contain no-repeat;
+}
+
+.calendar:hover {
+  background-color: var(--ink);
 }
 
 .form {
@@ -244,11 +255,16 @@ button.avatar {
   gap: 16px;
 }
 
-.fields > label {
+.fields > label,
+.birthday > label {
   min-width: 0;
   gap: 6px;
   color: var(--muted);
   font-size: 14px;
+}
+
+.birthday {
+  min-width: 0;
 }
 
 .fields input {

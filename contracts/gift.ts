@@ -92,6 +92,30 @@ export type GiftDetail = WishlistGift & {
 /** Бронь, которую видит хозяин: `name` = null, если дарящий выбрал «Анонимно». */
 export type GiftBooking = { name: string | null };
 
+/** Postgres/json иногда приходит строкой — приводим к объекту, иначе страница думает, что брони нет. */
+export function asGiftBooking(value: unknown): GiftBooking | null {
+  if (value == null) return null;
+  let data: unknown = value;
+  if (typeof value === 'string') {
+    try {
+      data = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (!data || typeof data !== 'object') return null;
+  const name = (data as { name?: unknown }).name;
+  return { name: typeof name === 'string' && name.trim() ? name : null };
+}
+
+export function asShowBookings(value: unknown): boolean {
+  return value !== false && value !== 0 && value !== 'f' && value !== 'false';
+}
+
+export function ownerBookingFor(showBookings: unknown, booking: unknown): GiftBooking | null {
+  return asShowBookings(showBookings) ? asGiftBooking(booking) : null;
+}
+
 export type OwnerGift = WishlistGift & { booking: GiftBooking | null };
 
-export type OwnerGiftDetail = GiftDetail & { booking: GiftBooking | null };
+export type OwnerGiftDetail = GiftDetail & { booking: GiftBooking | null; showBookings: boolean };

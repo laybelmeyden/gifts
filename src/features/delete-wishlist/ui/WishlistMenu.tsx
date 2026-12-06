@@ -18,9 +18,10 @@ type WishlistMenuProps = {
   title: string;
   /** Куда уйти после удаления; по умолчанию - к своим вишлистам. */
   redirectTo?: string;
+  onEdit?: () => void;
 };
 
-export function WishlistMenu({ wishlistId, title, redirectTo = routes.myList }: WishlistMenuProps) {
+export function WishlistMenu({ wishlistId, title, redirectTo = routes.myList, onEdit }: WishlistMenuProps) {
   const router = useRouter();
   const showToast = useToast();
   const { openModal, closeModal } = useModal();
@@ -46,7 +47,10 @@ export function WishlistMenu({ wishlistId, title, redirectTo = routes.myList }: 
         label={text.more}
         placement="below"
         triggerClassName={styles.trigger}
-        items={[{ label: text.delete, danger: true, onSelect: () => openModal(DELETE_WISHLIST_MODAL) }]}
+        items={[
+          ...(onEdit ? [{ label: text.edit, onSelect: onEdit }] : []),
+          { label: text.delete, danger: true, onSelect: () => openModal(DELETE_WISHLIST_MODAL) },
+        ]}
       >
         <span className={styles.dots} aria-hidden="true" />
       </Dropdown>

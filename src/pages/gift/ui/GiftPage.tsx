@@ -1,9 +1,9 @@
 'use client';
 
 import type { ManagedUser } from '@contracts/admin';
-import { GIFT_DESIRES, type OwnerGiftDetail } from '@contracts/gift';
+import { asShowBookings, GIFT_DESIRES, ownerBookingFor, type OwnerGiftDetail } from '@contracts/gift';
 import { t } from '@contracts/i18n';
-import { bookingLabel, formatPrice, shopName } from '@entities/gift';
+import { bookingLabel, formatPrice, ownerBookingNote, shopName } from '@entities/gift';
 import { ADD_GIFT_MODAL, AddGiftModal } from '@features/add-gift';
 import { ChangePhotoButton, DeleteGift, ReceivedButton } from '@features/manage-gift';
 import { routes } from '@shared/config';
@@ -24,6 +24,8 @@ export function GiftPage({ gift, managedUser }: GiftPageProps) {
   const { openModal } = useModal();
   const shop = shopName(gift.productUrl);
   const level = GIFT_DESIRES.indexOf(gift.desire) + 1;
+  const booking = ownerBookingFor(gift.showBookings, gift.booking);
+  const bookingNote = asShowBookings(gift.showBookings) ? ownerBookingNote(booking, gift.received) : null;
   const wishlistHref = managedUser
     ? routes.adminWishlist(managedUser.id, gift.wishlistId)
     : routes.wishlist(gift.wishlistId);
@@ -62,10 +64,10 @@ export function GiftPage({ gift, managedUser }: GiftPageProps) {
               {t.addGift.desires[gift.desire]}
             </span>
             {gift.received && <span className={cx(styles.tag, styles.receivedTag)}>{text.received}</span>}
-            {!gift.received && gift.booking && (
+            {!gift.received && booking && (
               <span className={cx(styles.tag, styles.bookedTag)}>
                 <span className={styles.bookedHeart} aria-hidden="true" />
-                {bookingLabel(gift.booking)}
+                {bookingLabel(booking)}
               </span>
             )}
           </div>
@@ -96,9 +98,11 @@ export function GiftPage({ gift, managedUser }: GiftPageProps) {
             <DeleteGift giftId={gift.id} title={gift.title} redirectTo={wishlistHref} />
           </div>
 
-          <p className={styles.hint}>
-            <span className={cx(styles.icon, styles.eyeIcon)} aria-hidden="true" />* {text.hint}
-          </p>
+          {bookingNote && (
+            <p className={styles.hint}>
+              <span className={cx(styles.icon, styles.eyeIcon)} aria-hidden="true" />* {bookingNote}
+            </p>
+          )}
         </div>
       </div>
 

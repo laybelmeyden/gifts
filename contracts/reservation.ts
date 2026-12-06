@@ -23,7 +23,7 @@ export type GiftStatus = 'free' | 'booked' | 'mine' | 'received';
 
 export type SharedGift = WishlistGift & { status: GiftStatus };
 
-export type SharedWishlist = Omit<WishlistDetail, 'visibility' | 'bookedCount' | 'gifts'> & {
+export type SharedWishlist = Omit<WishlistDetail, 'visibility' | 'bookedCount' | 'gifts' | 'showBookings'> & {
   ownerName: string;
   gifts: SharedGift[];
 };

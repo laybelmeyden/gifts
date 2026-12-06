@@ -16,6 +16,7 @@ export default async function ProfileRoute() {
       email={user.email}
       handle={user.handle}
       birthday={user.birthday}
+      showBookings={user.showBookings}
       stats={stats}
     />
   );

@@ -20,9 +20,21 @@
   align-items: center;
 }
 
-.month {
+.title {
+  display: flex;
   flex: 1;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
+}
+
+.caption,
+.range {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--ink);
   font-family: var(--font-text), monospace;
   font-size: 12px;
@@ -31,6 +43,61 @@
   line-height: 1;
   text-align: center;
   text-transform: uppercase;
+}
+
+.caption {
+  cursor: pointer;
+}
+
+.caption:hover,
+.caption:focus-visible {
+  color: var(--lilac);
+}
+
+.picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.pick {
+  min-width: 0;
+  height: 48px;
+  padding: 2px 4px 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-text), monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+:global(.px).pick {
+  --px-fill: transparent;
+  --px-line: transparent;
+}
+
+:global(.px).pick:hover:not(.selected) {
+  --px-fill: #2c2045;
+  --px-line: #2c2045;
+}
+
+:global(.px).pick.today:not(.selected) {
+  --px-fill: #24184a;
+  --px-line: var(--accent);
+  color: var(--ink);
+}
+
+:global(.px).pick.selected {
+  --px-fill: var(--accent);
+  --px-line: var(--lilac);
+  color: var(--ink);
 }
 
 .nav {
@@ -114,9 +181,30 @@
   color: var(--faint);
 }
 
-:global(.px).today:not(.selected) {
-  --px-line: var(--lilac);
-  color: var(--lilac);
+:global(.px).day.today:not(.selected) {
+  --px-fill: #24184a;
+  --px-line: var(--accent);
+  color: var(--ink);
+}
+
+:global(.px).day.today:hover:not(.selected) {
+  --px-fill: #2e1f5c;
+  --px-line: var(--accent-hover);
+}
+
+.today::after {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 6px;
+  height: 3px;
+  background: var(--accent);
+  content: '';
+  transform: translateX(-50%);
+}
+
+.selected.today::after {
+  background: var(--ink);
 }
 
 :global(.px).day.selected {

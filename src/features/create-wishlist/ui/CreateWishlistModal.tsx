@@ -7,21 +7,35 @@ import {
   WISHLIST_OCCASIONS,
   WISHLIST_VISIBILITIES,
   type WishlistCover,
+  type WishlistDetail,
   type WishlistOccasion,
   type WishlistVisibility,
 } from '@contracts/wishlist';
 import { CoverIcon, coverTone } from '@entities/wishlist';
 import { ApiError } from '@shared/api';
-import { cx, fieldErrors, type FieldErrors } from '@shared/lib';
-import { Button, Modal, useModal, useToast } from '@shared/ui';
+import { cx, fieldErrors, fromIsoDate, maskDate, toIsoDate, type FieldErrors } from '@shared/lib';
+import { Button, DateCalendar, Modal, useModal, useToast } from '@shared/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type CSSProperties } from 'react';
 import { createWishlist } from '../api/create-wishlist';
-import { maskDate, toIsoDate } from '../lib/date';
-import { DateCalendar } from './DateCalendar';
+import { updateWishlist } from '../api/update-wishlist';
 import styles from './CreateWishlistModal.module.css';
 
 export const CREATE_WISHLIST_MODAL = 'create-wishlist';
+export const EDIT_WISHLIST_MODAL = 'edit-wishlist';
+
+type EditableWishlist = Pick<
+  WishlistDetail,
+  'id' | 'title' | 'occasion' | 'date' | 'cover' | 'imageUrl' | 'visibility'
+>;
+
+type CreateWishlistModalProps = {
+  wishlist?: EditableWishlist;
+};
+
+function isHttpUrl(value: string) {
+  return /^https?:\/\//i.test(value);
+}
 
 const text = t.createWishlist;
 
@@ -39,15 +53,20 @@ const visibilityIcon: Record<WishlistVisibility, string | undefined> = {
   private: styles.lockIcon,
 };
 
-export function CreateWishlistModal() {
+export function CreateWishlistModal({ wishlist }: CreateWishlistModalProps) {
   return (
-    <Modal name={CREATE_WISHLIST_MODAL} title={text.title} size="xl" className={styles.dialog}>
-      <CreateWishlistForm />
+    <Modal
+      name={wishlist ? EDIT_WISHLIST_MODAL : CREATE_WISHLIST_MODAL}
+      title={wishlist ? text.editTitle : text.title}
+      size="xl"
+      className={styles.dialog}
+    >
+      <CreateWishlistForm wishlist={wishlist} />
     </Modal>
   );
 }
 
-function CreateWishlistForm() {
+function CreateWishlistForm({ wishlist }: CreateWishlistModalProps) {
   const router = useRouter();
   const showToast = useToast();
   const { closeModal } = useModal();
@@ -59,14 +78,15 @@ function CreateWishlistForm() {
   const accessId = useId();
   const dateControlRef = useRef<HTMLSpanElement>(null);
   const photoUrlRef = useRef<HTMLInputElement>(null);
-  const [title, setTitle] = useState('');
-  const [occasion, setOccasion] = useState<WishlistOccasion>('birthday');
-  const [date, setDate] = useState('');
-  const [cover, setCover] = useState<WishlistCover>(OCCASION_COVERS.birthday);
-  const [photoUrl, setPhotoUrl] = useState('');
-  const [previewUrl, setPreviewUrl] = useState('');
+  const existingImage = wishlist?.imageUrl ?? '';
+  const [title, setTitle] = useState(wishlist?.title ?? '');
+  const [occasion, setOccasion] = useState<WishlistOccasion>(wishlist?.occasion ?? 'birthday');
+  const [date, setDate] = useState(wishlist?.date ? fromIsoDate(wishlist.date) : '');
+  const [cover, setCover] = useState<WishlistCover>(wishlist?.cover ?? OCCASION_COVERS.birthday);
+  const [photoUrl, setPhotoUrl] = useState(isHttpUrl(existingImage) ? existingImage : '');
+  const [previewUrl, setPreviewUrl] = useState(existingImage);
   const [photoBroken, setPhotoBroken] = useState(false);
-  const [visibility, setVisibility] = useState<WishlistVisibility>('link');
+  const [visibility, setVisibility] = useState<WishlistVisibility>(wishlist?.visibility ?? 'link');
   const [visibilityOpen, setVisibilityOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -135,9 +155,10 @@ function CreateWishlistForm() {
     setErrors({});
     setSaving(true);
     try {
-      await createWishlist(parsed.data);
+      if (wishlist) await updateWishlist(wishlist.id, parsed.data);
+      else await createWishlist(parsed.data);
       closeModal();
-      showToast(text.saved);
+      showToast(wishlist ? text.updated : text.saved);
       router.refresh();
     } catch (error) {
       if (error instanceof ApiError && error.fields) setErrors(error.fields);
@@ -367,7 +388,7 @@ function CreateWishlistForm() {
         </Button>
         <Button type="submit" className={styles.save} loading={saving}>
           <span className={styles.check} aria-hidden="true" />
-          {text.save}
+          {wishlist ? text.editSave : text.save}
         </Button>
       </div>
     </form>

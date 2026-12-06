@@ -31,15 +31,28 @@ export const handleSchema = z
   .regex(/^[a-z][a-z0-9_]*$/, v.handleFormat)
   .refine((value) => !reservedHandles.has(value), v.handleReserved);
 
+/** 96 при 2026 → 1996; 24 → 2024. Окно — последние 100 лет. */
+export function yearFromShort(yy: number, nowYear = new Date().getFullYear()) {
+  const two = nowYear % 100;
+  return yy <= two ? nowYear - two + yy : nowYear - two - 100 + yy;
+}
+
 export const birthdaySchema = z
   .string()
   .trim()
-  .refine((value) => value === '' || /^(0[1-9]|[12]\d|3[01])\.(0[1-9]|1[0-2])$/.test(value), v.birthdayFormat)
+  .refine((value) => value === '' || /^(0[1-9]|[12]\d|3[01])\.(0[1-9]|1[0-2])(\.\d{2})?$/.test(value), v.birthdayFormat)
   .refine((value) => {
     if (!value) return true;
-    const [day, month] = value.split('.').map(Number);
-    const days = [0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month] ?? 0;
-    return day <= days;
+    const [dayText, monthText, yearText] = value.split('.');
+    const day = Number(dayText);
+    const month = Number(monthText);
+    if (!yearText) {
+      const days = [0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month] ?? 0;
+      return day <= days;
+    }
+    const year = yearFromShort(Number(yearText));
+    const date = new Date(year, month - 1, day);
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
   }, v.birthdayFormat);
 
 export const updateProfileSchema = z.object({
@@ -47,6 +60,7 @@ export const updateProfileSchema = z.object({
   handle: handleSchema,
   email: emailSchema,
   birthday: birthdaySchema,
+  showBookings: z.boolean(),
 });
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
@@ -62,4 +76,5 @@ export type ProfileFields = {
   email: string;
   handle: string | null;
   birthday: string | null;
+  showBookings: boolean;
 };

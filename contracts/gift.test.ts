@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createGiftSchema, GIFT_TITLE_MAX, updateGiftSchema } from './gift';
+import {
+  asGiftBooking,
+  asShowBookings,
+  createGiftSchema,
+  GIFT_TITLE_MAX,
+  ownerBookingFor,
+  updateGiftSchema,
+} from './gift';
 
 const wishlistId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 
@@ -51,5 +58,28 @@ describe('updateGiftSchema', () => {
   it('requires at least one field', () => {
     expect(updateGiftSchema.safeParse({}).success).toBe(false);
     expect(updateGiftSchema.safeParse({ title: 'Новое' }).success).toBe(true);
+  });
+});
+
+describe('asGiftBooking', () => {
+  it('keeps a named booking and hides an anonymous name', () => {
+    expect(asGiftBooking({ name: 'Анна' })).toEqual({ name: 'Анна' });
+    expect(asGiftBooking({ name: null })).toEqual({ name: null });
+    expect(asGiftBooking(null)).toBeNull();
+  });
+
+  it('parses a json string from postgres', () => {
+    expect(asGiftBooking('{"name":"Анна"}')).toEqual({ name: 'Анна' });
+    expect(asGiftBooking('{"name":null}')).toEqual({ name: null });
+  });
+});
+
+describe('ownerBookingFor', () => {
+  it('keeps names when bookings are on and strips them when off', () => {
+    expect(asShowBookings(undefined)).toBe(true);
+    expect(asShowBookings(true)).toBe(true);
+    expect(asShowBookings(false)).toBe(false);
+    expect(ownerBookingFor(true, { name: 'Анна' })).toEqual({ name: 'Анна' });
+    expect(ownerBookingFor(false, { name: 'Анна' })).toBeNull();
   });
 });

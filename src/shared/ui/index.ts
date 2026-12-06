@@ -1,5 +1,6 @@
 export { Button, ButtonLink, type ButtonVariant } from './button/Button';
 export { Card } from './card/Card';
+export { DateCalendar } from './date-calendar/DateCalendar';
 export { ConfirmModal } from './confirm-modal/ConfirmModal';
 export { Dropdown, type DropdownItem } from './dropdown/Dropdown';
 export { HeartField } from './heart-field/HeartField';

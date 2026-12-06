@@ -1,6 +1,7 @@
 import 'server-only';
 import { sql } from 'drizzle-orm';
 import { t } from '../../contracts/i18n';
+import { asShowBookings } from '../../contracts/gift';
 import { updateProfileSchema, type ProfileFields } from '../../contracts/profile';
 import { db } from '../db';
 
@@ -43,15 +44,16 @@ export async function updateProfile(userId: string, input: unknown): Promise<Upd
         "email" = ${data.email},
         "handle" = ${data.handle},
         "birthday" = ${birthday},
+        "show_bookings" = ${data.showBookings},
         "updated_at" = now()
       where "id" = ${userId}
-      returning "name", "email", "handle", "birthday"
+      returning "name", "email", "handle", "birthday", "show_bookings" as "showBookings"
     `);
     const profile = saved.rows[0];
     if (!profile) {
       return { ok: false, status: 404, code: 'not_found', message: t.api.userNotFound };
     }
-    return { ok: true, profile };
+    return { ok: true, profile: { ...profile, showBookings: asShowBookings(profile.showBookings) } };
   } catch (error) {
     if (isUniqueViolation(error)) {
       return {

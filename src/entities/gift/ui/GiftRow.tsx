@@ -1,4 +1,4 @@
-import { GIFT_DESIRES, type OwnerGift } from '@contracts/gift';
+import { asGiftBooking, GIFT_DESIRES, type OwnerGift } from '@contracts/gift';
 import { t } from '@contracts/i18n';
 import { cx } from '@shared/lib';
 import Link from 'next/link';
@@ -10,7 +10,8 @@ import styles from './GiftRow.module.css';
 export function GiftRow({ gift, href }: { gift: OwnerGift; href: string }) {
   const shop = shopName(gift.productUrl);
   const level = GIFT_DESIRES.indexOf(gift.desire) + 1;
-  const booked = !gift.received && !!gift.booking;
+  const booking = asGiftBooking(gift.booking);
+  const booked = !gift.received && !!booking;
 
   return (
     <Link className={cx('px', styles.row, gift.received && styles.received, booked && styles.booked)} href={href}>
@@ -39,10 +40,10 @@ export function GiftRow({ gift, href }: { gift: OwnerGift; href: string }) {
         </span>
       </span>
       {gift.received && <span className={styles.badge}>{t.gift.received}</span>}
-      {booked && gift.booking && (
+      {booked && booking && (
         <span className={cx(styles.badge, styles.bookedBadge)}>
           <span className={styles.bookedHeart} aria-hidden="true" />
-          {bookingLabel(gift.booking)}
+          {bookingLabel(booking)}
         </span>
       )}
     </Link>

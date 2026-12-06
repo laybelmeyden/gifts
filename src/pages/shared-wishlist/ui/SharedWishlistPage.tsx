@@ -3,6 +3,7 @@
 import { t } from '@contracts/i18n';
 import type { SharedGift, SharedWishlist } from '@contracts/reservation';
 import { GiftCard, priceValue } from '@entities/gift';
+import { SubscribeWishlist, UnsubscribeWishlist } from '@features/follow-wishlist';
 import { ReserveGift } from '@features/reserve-gift';
 import { TILE, WISHLIST_STACK_PAGE_SIZE, routes } from '@shared/config';
 import { cx, ruPlural, useFitPageSize, usePaged } from '@shared/lib';
@@ -31,11 +32,11 @@ const longDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long
 
 type SharedWishlistPageProps = {
   list: SharedWishlist;
-  /** Гость без входа: страница без сайдбара, сверху лого. */
   standalone?: boolean;
+  following?: boolean;
 };
 
-export function SharedWishlistPage({ list, standalone = false }: SharedWishlistPageProps) {
+export function SharedWishlistPage({ list, standalone = false, following = false }: SharedWishlistPageProps) {
   const [filter, setFilter] = useState<Filter>('all');
   const { gridRef, pageSize, columns } = useFitPageSize(TILE.giftCard, {
     singleColumnPageSize: WISHLIST_STACK_PAGE_SIZE,
@@ -53,9 +54,25 @@ export function SharedWishlistPage({ list, standalone = false }: SharedWishlistP
       {standalone && <GuestBar />}
 
       <header className={cx('px', styles.hero)}>
-        <span className={cx('px', styles.avatar)} aria-hidden="true">
-          {list.ownerName.trim().slice(0, 1).toUpperCase() || '♥'}
-        </span>
+        <div className={styles.identity}>
+          <span className={cx('px', styles.avatar)} aria-hidden="true">
+            {list.ownerName.trim().slice(0, 1).toUpperCase() || '♥'}
+          </span>
+          {following ? (
+            <UnsubscribeWishlist
+              wishlistId={list.id}
+              title={list.title}
+              ownerName={list.ownerName}
+              className={styles.follow}
+            >
+              {t.friends.unsubscribe}
+            </UnsubscribeWishlist>
+          ) : (
+            <SubscribeWishlist wishlistId={list.id} className={cx(styles.follow, styles.subscribe)}>
+              {t.friends.subscribe}
+            </SubscribeWishlist>
+          )}
+        </div>
         <div className={styles.heading}>
           <h1>{list.title}</h1>
           <p>{date ? `${occasion} · ${date}` : occasion}</p>

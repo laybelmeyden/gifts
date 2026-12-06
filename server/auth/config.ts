@@ -43,6 +43,12 @@ export const auth = betterAuth({
         required: false,
         input: false,
       },
+      showBookings: {
+        type: 'boolean',
+        required: false,
+        defaultValue: true,
+        input: false,
+      },
     },
   },
   rateLimit: {

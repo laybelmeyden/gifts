@@ -1,6 +1,6 @@
 import 'server-only';
 import { sql } from 'drizzle-orm';
-import type { OwnerGift } from '../../contracts/gift';
+import { asShowBookings, ownerBookingFor, type OwnerGift } from '../../contracts/gift';
 import type { SharedGift, SharedWishlist } from '../../contracts/reservation';
 import type { WishlistDetail } from '../../contracts/wishlist';
 import { db } from '../db';
@@ -37,13 +37,16 @@ async function loadWishlist(wishlistId: string, ownerId: string | null): Promise
     select
       ${listColumns},
       w."visibility",
+      coalesce(u."show_bookings", true) as "showBookings",
       (select count(*)::int from "reservations" r join "gifts" g on g."id" = r."gift_id"
         where g."wishlist_id" = w."id") as "bookedCount"
     from "wishlists" w
+    join "user" u on u."id" = w."owner_id"
     where w."id" = ${wishlistId} ${ownerId ? sql`and w."owner_id" = ${ownerId}` : sql``}
   `);
   const list = lists.rows[0];
   if (!list) return null;
+  const showBookings = asShowBookings(list.showBookings);
 
   const gifts = await db.execute<OwnerGift>(sql`
     select ${giftColumns}, ${ownerBooking} as "booking"
@@ -52,7 +55,14 @@ async function loadWishlist(wishlistId: string, ownerId: string | null): Promise
     where g."wishlist_id" = ${wishlistId}
     order by g."created_at" desc
   `);
-  return { ...list, gifts: gifts.rows };
+  return {
+    ...list,
+    showBookings,
+    gifts: gifts.rows.map((gift) => ({
+      ...gift,
+      booking: ownerBookingFor(showBookings, gift.booking),
+    })),
+  };
 }
 
 export function getWishlist(ownerId: string, wishlistId: string): Promise<WishlistDetail | null> {
@@ -71,14 +81,18 @@ export function getWishlistById(wishlistId: string): Promise<WishlistDetail | nu
 export async function getSharedWishlist(
   wishlistId: string,
   viewerId: string | null,
-): Promise<(SharedWishlist & { own: boolean }) | null> {
+): Promise<(SharedWishlist & { own: boolean; following: boolean }) | null> {
   if (!UUID.test(wishlistId)) return null;
 
-  const lists = await db.execute<Omit<SharedWishlist, 'gifts'> & { own: boolean }>(sql`
+  const lists = await db.execute<Omit<SharedWishlist, 'gifts'> & { own: boolean; following: boolean }>(sql`
     select
       ${listColumns},
       u."name" as "ownerName",
-      coalesce(w."owner_id" = ${viewerId}, false) as "own"
+      coalesce(w."owner_id" = ${viewerId}, false) as "own",
+      exists (
+        select 1 from "wishlist_follows" f
+        where f."user_id" = ${viewerId} and f."wishlist_id" = w."id"
+      ) as "following"
     from "wishlists" w
     join "user" u on u."id" = w."owner_id"
     where w."id" = ${wishlistId} and w."visibility" = 'link'
@@ -93,5 +107,5 @@ export async function getSharedWishlist(
     where g."wishlist_id" = ${wishlistId}
     order by g."created_at" desc
   `);
-  return { ...list, gifts: gifts.rows };
+  return { ...list, following: list.following === true, gifts: gifts.rows };
 }

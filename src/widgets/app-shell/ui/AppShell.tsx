@@ -10,15 +10,16 @@ import { Logo, useModal, useToast } from '@shared/ui';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import styles from './AppShell.module.css';
 
 type NavItem = { key?: NavKey; href?: string; label: string; icon: string };
 
 const nav: NavItem[] = [
   { key: 'lists', href: routes.myList, label: t.nav.myLists, icon: 'list' },
-  { key: 'friends', label: t.nav.friends, icon: 'friends' },
+  { key: 'friends', href: routes.friends, label: t.nav.friends, icon: 'friends' },
   { key: 'giving', href: routes.giving, label: t.nav.giving, icon: 'gift' },
-  { key: 'calendar', label: t.nav.calendar, icon: 'calendar' },
+  { key: 'calendar', href: routes.calendar, label: t.nav.calendar, icon: 'calendar' },
   { key: 'profile', href: routes.profile, label: t.nav.profile, icon: 'user' },
 ];
 
@@ -103,8 +104,34 @@ export function AppShell({ hiddenNav, counts, children }: AppShellProps) {
     );
   }
 
+  const moreMenu =
+    moreOpen && extraNav.length > 0 ? (
+      <>
+        <button
+          className={styles.moreBackdrop}
+          type="button"
+          aria-label={t.common.close}
+          onClick={() => setMoreOpen(false)}
+        />
+        <div className={styles.moreLayer} role="menu" aria-label={t.nav.tabs.more}>
+          <div className={cx('px', styles.moreSheet)}>
+            {extraNav.map((item) => {
+              const active = pathActive(pathname, item.href);
+              return (
+                <div key={item.label} role="none">
+                  {navControl(item, cx(styles.moreItem, active && styles.moreItemActive), item.label, () =>
+                    setMoreOpen(false),
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </>
+    ) : null;
+
   return (
-    <div className={styles.shell}>
+    <div className={cx(styles.shell, moreOpen && styles.moreOpen)}>
       <aside className={styles.side}>
         <Logo className={styles.brand} href={routes.myList} />
         <nav className={styles.nav} aria-label={t.nav.label}>
@@ -147,29 +174,8 @@ export function AppShell({ hiddenNav, counts, children }: AppShellProps) {
         )}
         {children}
       </div>
-      {moreOpen && (
-        <button
-          className={styles.moreBackdrop}
-          type="button"
-          aria-label={t.common.close}
-          onClick={() => setMoreOpen(false)}
-        />
-      )}
+      {moreMenu ? createPortal(moreMenu, document.body) : null}
       <nav className={styles.tabs} aria-label={t.nav.label}>
-        {moreOpen && extraNav.length > 0 && (
-          <div className={cx('px', styles.moreSheet)} role="menu" aria-label={t.nav.tabs.more}>
-            {extraNav.map((item) => {
-              const active = pathActive(pathname, item.href);
-              return (
-                <div key={item.label} role="none">
-                  {navControl(item, cx(styles.moreItem, active && styles.moreItemActive), item.label, () =>
-                    setMoreOpen(false),
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
         {tabBar.map((item, index) => {
           if (item === null) {
             return <span key={`empty-${index}`} className={styles.tabEmpty} />;

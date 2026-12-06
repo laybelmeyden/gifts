@@ -5,6 +5,7 @@ describe('routes', () => {
   it('encodes ids in nested paths', () => {
     expect(routes.wishlist('a b')).toBe('/list/a%20b');
     expect(routes.gift('wl', 'g/1')).toBe('/list/wl/g%2F1');
+    expect(routes.friends).toBe('/friends');
     expect(routes.sharedGift('wl', 'g')).toBe('/w/wl/g');
     expect(routes.reserved('wl', 'g')).toBe('/w/wl/g/reserved');
   });

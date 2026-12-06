@@ -46,6 +46,8 @@ export const createWishlistSchema = z.object({
 });
 
 export type CreateWishlistInput = z.input<typeof createWishlistSchema>;
+export const updateWishlistSchema = createWishlistSchema;
+export type UpdateWishlistInput = z.input<typeof updateWishlistSchema>;
 
 export type WishlistSummary = {
   id: string;
@@ -63,5 +65,6 @@ export type WishlistSummary = {
 export type WishlistDetail = Omit<WishlistSummary, 'giftCount'> & {
   visibility: WishlistVisibility;
   bookedCount: number;
+  showBookings: boolean;
   gifts: OwnerGift[];
 };

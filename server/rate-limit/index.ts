@@ -10,6 +10,7 @@ export const RATE = {
   gifts: { max: 60, windowMs: HOUR },
   reservations: { max: 30, windowMs: HOUR },
   profile: { max: 20, windowMs: HOUR },
+  friends: { max: 40, windowMs: HOUR },
   admin: { max: 40, windowMs: HOUR },
 } as const;
 

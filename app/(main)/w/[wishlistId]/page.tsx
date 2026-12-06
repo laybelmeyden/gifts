@@ -28,5 +28,5 @@ export default async function SharedWishlistRoute({ params }: PageProps<'/w/[wis
   const { user, list } = await load((await params).wishlistId);
   if (!list) notFound();
   if (list.own) redirect(routes.wishlist(list.id));
-  return <SharedWishlistPage list={list} standalone={!user} />;
+  return <SharedWishlistPage list={list} standalone={!user} following={list.following} />;
 }
