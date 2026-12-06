@@ -33,4 +33,11 @@ describe('renderMailHtml', () => {
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(html).toContain('https://pixelgifts.ru/giving');
   });
+
+  it('keeps an absolute reset url', () => {
+    const vars = mailVarsFor('reset');
+    vars.actionPath = 'https://pixelgifts.ru/api/auth/reset-password/tok?callbackURL=%2Freset-password';
+    const html = renderMailHtml('reset', vars, 'https://pixelgifts.ru');
+    expect(html).toContain('https://pixelgifts.ru/api/auth/reset-password/tok?callbackURL=%2Freset-password');
+  });
 });

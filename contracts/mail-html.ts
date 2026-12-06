@@ -13,9 +13,17 @@ function esc(value: string) {
     .replaceAll("'", '&#39;');
 }
 
+export function mailActionHref(actionPath: string, origin: string) {
+  try {
+    return new URL(actionPath, `${origin.replace(/\/$/, '')}/`).href;
+  } catch {
+    return `${origin}${actionPath.startsWith('/') ? actionPath : `/${actionPath}`}`;
+  }
+}
+
 export function renderMailHtml(kind: MailKind, vars: MailVars, origin: string) {
   const copy = mailCopy(kind, vars);
-  const actionHref = `${origin}${vars.actionPath}`;
+  const actionHref = mailActionHref(vars.actionPath, origin);
   const heart = `${origin}/hero/heart.png`;
   const facts = copy.facts
     .map(

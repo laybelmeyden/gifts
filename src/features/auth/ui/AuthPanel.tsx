@@ -5,12 +5,13 @@ import { t } from '@contracts/i18n';
 import { authClient } from '@shared/api';
 import { routes, withNext } from '@shared/config';
 import { fieldErrors, type FieldErrors } from '@shared/lib';
-import { Button, ButtonLink, Input, Logo, PasswordInput, useModal } from '@shared/ui';
+import { Button, ButtonLink, Input, PasswordInput, useModal, useToast } from '@shared/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { authErrorMessage, NETWORK_ERROR_MESSAGE } from '../model/auth-errors';
 import { FORGOT_PASSWORD_MODAL, ForgotPasswordModal } from './ForgotPasswordModal';
+import { AuthScreen } from './AuthScreen';
 import styles from './AuthPanel.module.css';
 
 type Mode = 'sign-in' | 'sign-up';
@@ -23,42 +24,37 @@ const copy = {
 type AuthPanelProps = {
   mode: Mode;
   art: ReactNode;
-  /** Проверенный `safeNext` путь, куда вернуть после входа. */
   next?: string | null;
+  resetDone?: boolean;
 };
 
-export function AuthPanel({ mode, art, next = null }: AuthPanelProps) {
+export function AuthPanel({ mode, art, next = null, resetDone = false }: AuthPanelProps) {
   const text = copy[mode];
   const isSignUp = mode === 'sign-up';
+  const showToast = useToast();
+  useEffect(() => {
+    if (resetDone) showToast(t.auth.reset.done);
+  }, [resetDone, showToast]);
 
   return (
-    <div className={`${styles.screen} starfield`}>
-      <div className={styles.art}>
-        <Logo className={styles.brand} />
-        <div className={styles.scene}>{art}</div>
+    <AuthScreen art={art}>
+      <ButtonLink variant="link" href={routes.home} className={styles.back}>
+        <span className={styles.arrow} aria-hidden="true" />
+        {t.common.toHome}
+      </ButtonLink>
+      <h1 className={styles.title}>{text.title}</h1>
+      <p className={styles.subtitle}>{text.subtitle}</p>
+      <div className={styles.tabs}>
+        <Tab href={withNext(routes.signIn, next)} active={!isSignUp}>
+          {t.auth.tabSignIn}
+        </Tab>
+        <Tab href={withNext(routes.signUp, next)} active={isSignUp}>
+          {t.auth.tabSignUp}
+        </Tab>
       </div>
-      <div className={styles.column}>
-        <PixelHeartMark />
-        <div className={styles.formWrap}>
-          <ButtonLink variant="link" href={routes.home} className={styles.back}>
-            <span className={styles.arrow} aria-hidden="true" />
-            {t.common.toHome}
-          </ButtonLink>
-          <h1 className={styles.title}>{text.title}</h1>
-          <p className={styles.subtitle}>{text.subtitle}</p>
-          <div className={styles.tabs}>
-            <Tab href={withNext(routes.signIn, next)} active={!isSignUp}>
-              {t.auth.tabSignIn}
-            </Tab>
-            <Tab href={withNext(routes.signUp, next)} active={isSignUp}>
-              {t.auth.tabSignUp}
-            </Tab>
-          </div>
-          <AuthForm mode={mode} submitLabel={text.submit} next={next} />
-        </div>
-      </div>
+      <AuthForm mode={mode} submitLabel={text.submit} next={next} />
       {!isSignUp && <ForgotPasswordModal />}
-    </div>
+    </AuthScreen>
   );
 }
 
@@ -91,9 +87,10 @@ function AuthForm({ mode, submitLabel, next }: { mode: Mode; submitLabel: string
     setPending(true);
 
     try {
-      const { error } = parsed.kind === 'sign-up'
-        ? await authClient.signUp.email(parsed.input)
-        : await authClient.signIn.email(parsed.input);
+      const { error } =
+        parsed.kind === 'sign-up'
+          ? await authClient.signUp.email(parsed.input)
+          : await authClient.signIn.email(parsed.input);
       if (error) {
         setFormError(authErrorMessage(error));
         setPending(false);
@@ -179,18 +176,4 @@ function parseAuth(isSignUp: boolean, data: Record<string, FormDataEntryValue>):
   const parsed = signInSchema.safeParse(data);
   if (!parsed.success) return { ok: false, fields: fieldErrors(parsed.error) };
   return { ok: true, kind: 'sign-in', input: parsed.data };
-}
-
-function PixelHeartMark() {
-  return (
-    <svg className={styles.mark} viewBox="0 0 7 6" aria-hidden="true">
-      <rect x="1" y="0" width="2" height="1" fill="#e9d5ff" />
-      <rect x="4" y="0" width="2" height="1" fill="#e9d5ff" />
-      <rect x="0" y="1" width="7" height="2" fill="#c084fc" />
-      <rect x="2" y="1" width="1" height="1" fill="#f5f3ff" />
-      <rect x="1" y="3" width="5" height="1" fill="#a855f7" />
-      <rect x="2" y="4" width="3" height="1" fill="#7c3aed" />
-      <rect x="3" y="5" width="1" height="1" fill="#5b21b6" />
-    </svg>
-  );
 }

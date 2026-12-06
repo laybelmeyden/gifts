@@ -3,6 +3,7 @@ export const routes = {
   rules: '/rules',
   signIn: '/sign-in',
   signUp: '/sign-up',
+  resetPassword: '/reset-password',
   myList: '/list',
   wishlist: (wishlistId: string) => `/list/${encodeURIComponent(wishlistId)}`,
   gift: (wishlistId: string, giftId: string) => `/list/${encodeURIComponent(wishlistId)}/${encodeURIComponent(giftId)}`,

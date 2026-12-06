@@ -8,7 +8,8 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = { title: t.meta.titles.signIn, robots: noIndexRobots };
 
 export default async function SignInRoute({ searchParams }: PageProps<'/sign-in'>) {
-  const next = safeNext((await searchParams).next);
+  const params = await searchParams;
+  const next = safeNext(params.next);
   await redirectIfSignedIn(next);
-  return <SignInPage next={next} />;
+  return <SignInPage next={next} resetDone={params.reset === '1'} />;
 }

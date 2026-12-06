@@ -114,7 +114,7 @@ const sampleBase: Omit<MailVars, 'anonymous' | 'actionPath'> = {
 };
 
 export const MAIL_PREVIEWS = [
-  { id: 'reset', kind: 'reset', anonymous: false, actionPath: routes.signIn },
+  { id: 'reset', kind: 'reset', anonymous: false, actionPath: routes.resetPassword },
   { id: 'remind', kind: 'remind', anonymous: false, actionPath: routes.giving },
   { id: 'deleted', kind: 'deleted', anonymous: false, actionPath: routes.sharedWishlist('preview-list') },
   { id: 'bookedGifter', kind: 'bookedGifter', anonymous: false, actionPath: routes.giving },
@@ -129,4 +129,8 @@ export function mailVarsFor(id: MailPreviewId): MailVars {
   const preview = MAIL_PREVIEWS.find((item) => item.id === id);
   if (!preview) throw new Error(`unknown mail preview ${id}`);
   return { ...sampleBase, anonymous: preview.anonymous, actionPath: preview.actionPath };
+}
+
+export function mailActionVars(actionPath: string): MailVars {
+  return { ...sampleBase, anonymous: false, actionPath };
 }

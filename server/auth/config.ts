@@ -6,6 +6,7 @@ import { PASSWORD_MAX, PASSWORD_MIN } from '../../contracts/auth';
 import { USER_ROLES } from '../../contracts/user';
 import { db } from '../db';
 import * as schema from '../db/schema';
+import { sendResetPasswordMail } from '../mail';
 
 function resolveBaseUrl(): string {
   return process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
@@ -16,7 +17,7 @@ const siteOrigins = ['https://pixelgifts.ru', 'https://www.pixelgifts.ru'];
 export const auth = betterAuth({
   appName: 'PixelGifts',
   baseURL: resolveBaseUrl(),
-  trustedOrigins: siteOrigins,
+  trustedOrigins: [...new Set([...siteOrigins, resolveBaseUrl()])],
   database: drizzleAdapter(db, { provider: 'pg', schema }),
   emailAndPassword: {
     enabled: true,
@@ -24,6 +25,10 @@ export const auth = betterAuth({
     autoSignIn: true,
     minPasswordLength: PASSWORD_MIN,
     maxPasswordLength: PASSWORD_MAX,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      await sendResetPasswordMail({ to: user.email, url });
+    },
   },
   user: {
     additionalFields: {
@@ -59,6 +64,8 @@ export const auth = betterAuth({
     customRules: {
       '/sign-in/*': { window: 60, max: 8 },
       '/sign-up/*': { window: 60, max: 3 },
+      '/request-password-reset': { window: 60, max: 3 },
+      '/reset-password': { window: 60, max: 8 },
     },
   },
   advanced: {

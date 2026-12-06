@@ -2,8 +2,11 @@
 
 import { emailSchema } from '@contracts/auth';
 import { t } from '@contracts/i18n';
+import { routes } from '@shared/config';
+import { authClient } from '@shared/api';
 import { Button, Input, Modal, useModal, useToast } from '@shared/ui';
 import { useState, type FormEvent } from 'react';
+import { authErrorMessage, NETWORK_ERROR_MESSAGE } from '../model/auth-errors';
 import styles from './ForgotPasswordModal.module.css';
 
 export const FORGOT_PASSWORD_MODAL = 'forgot-password';
@@ -20,20 +23,38 @@ function ForgotPasswordForm() {
   const { closeModal } = useModal();
   const showToast = useToast();
   const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsed = emailSchema.safeParse(new FormData(event.currentTarget).get('email') ?? '');
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message);
       return;
     }
+    setError(undefined);
+    setPending(true);
+    try {
+      const { error: authError } = await authClient.requestPasswordReset({
+        email: parsed.data,
+        redirectTo: routes.resetPassword,
+      });
+      if (authError) {
+        setError(authErrorMessage(authError));
+        setPending(false);
+        return;
+      }
+    } catch {
+      setError(NETWORK_ERROR_MESSAGE);
+      setPending(false);
+      return;
+    }
     closeModal();
-    showToast(t.auth.forgot.soon);
+    showToast(t.auth.forgot.sent);
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
+    <form className={styles.form} onSubmit={(event) => void handleSubmit(event)} noValidate>
       <p className={styles.lead}>{t.auth.forgot.lead}</p>
       <Input
         label={t.fields.email}
@@ -46,7 +67,7 @@ function ForgotPasswordForm() {
         required
         error={error}
       />
-      <Button type="submit" block>
+      <Button type="submit" block loading={pending}>
         <PlaneIcon />
         {t.auth.forgot.submit}
       </Button>

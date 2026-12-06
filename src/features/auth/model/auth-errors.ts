@@ -9,6 +9,7 @@ const messages: Record<string, string> = {
   INVALID_EMAIL: errors.invalidEmail,
   PASSWORD_TOO_SHORT: errors.passwordTooShort,
   PASSWORD_TOO_LONG: errors.passwordTooLong,
+  INVALID_TOKEN: errors.invalidToken,
 };
 
 type AuthClientError = {
