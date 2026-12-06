@@ -17,6 +17,7 @@ export const routes = {
   profile: '/profile',
   userList: (userId: string) => `/u/${encodeURIComponent(userId)}`,
   admin: '/admin',
+  adminMail: '/admin/mail',
   adminVideo: '/video',
   adminWishlistVideo: (wishlistId: string) => `/video/${encodeURIComponent(wishlistId)}`,
   adminUser: (userId: string) => `/admin/users/${encodeURIComponent(userId)}`,

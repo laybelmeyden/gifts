@@ -120,6 +120,11 @@
   -webkit-mask-image: url('/sidebar/video.svg');
 }
 
+.mail {
+  mask-image: url('/sidebar/mail.svg');
+  -webkit-mask-image: url('/sidebar/mail.svg');
+}
+
 .more {
   mask-image: url('/wishlist/more.svg');
   -webkit-mask-image: url('/wishlist/more.svg');

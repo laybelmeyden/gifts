@@ -25,6 +25,7 @@ export const ru = {
       board: 'список подарков',
       rules: 'пользовательское соглашение',
       video: 'видео для тикток',
+      mail: 'письма',
       notFound: 'страница не найдена',
     },
   },
@@ -69,6 +70,7 @@ export const ru = {
     profile: 'Профиль',
     admin: 'Админка',
     video: 'Видео',
+    mail: 'Письма',
     newList: 'Новый вишлист',
     visibility: {
       show: (label: string) => `Показать «${label}» всем`,
@@ -640,6 +642,74 @@ export const ru = {
       label: 'Новый пароль',
       submit: 'Сменить пароль',
       done: 'Пароль изменён',
+    },
+  },
+
+  mail: {
+    from: 'noreply@pixelgifts.ru',
+    previewTitle: 'Письма',
+    previewLead: 'Макеты служебных писем. Пока никуда не уходят.',
+    fromLabel: 'От',
+    subjectLabel: 'Тема',
+    footer: 'Это служебное письмо PixelGifts, отвечать на него не нужно',
+    openSite: 'pixelgifts.ru',
+    facts: {
+      gift: 'Подарок',
+      list: 'Вишлист',
+      date: 'Дата',
+    },
+    letters: {
+      reset: {
+        nav: 'Сброс пароля',
+        subject: 'Ссылка для нового пароля',
+        title: 'Новый пароль',
+        lead: 'Кто-то попросил сменить пароль на PixelGifts. Если это ты — жми кнопку. Ссылка скоро протухнет.',
+        action: 'Новый пароль',
+        note: 'Если это был(а) не ты, просто закрой письмо.',
+      },
+      remind: {
+        nav: 'Напомнить за 3 дня',
+        subject: (gift: string, owner: string) => `Через 3 дня праздник: ${gift} для ${owner}`,
+        title: 'Скоро праздник',
+        lead: (owner: string, date: string) =>
+          `До события у ${owner} осталось 3 дня (${date}). Ты бронировала этот подарок.`,
+        action: 'К моим броням',
+      },
+      deleted: {
+        nav: 'Подарок удалили',
+        subject: (gift: string) => `«${gift}» больше нет в вишлисте`,
+        title: 'Подарок сняли со списка',
+        lead: (owner: string, gift: string) =>
+          `${owner} удалила «${gift}». Бронь больше не нужна — можно выбрать другой.`,
+        action: 'К вишлисту',
+      },
+      bookedGifter: {
+        nav: 'Бронь подтверждена',
+        subject: (gift: string) => `Подарок твой: ${gift}`,
+        title: 'Подарок твой!',
+        lead: (owner: string) =>
+          `Мы никому не скажем. ${owner} увидит бронь в своём вишлисте. Отменить можно в «Я дарю».`,
+        action: 'Все мои брони',
+      },
+      bookedOwner: {
+        nav: 'Кто-то забронировал',
+        navAnonymous: 'Дарят анонимно',
+        subject: (gift: string) => `Кто-то дарит «${gift}»`,
+        title: 'Подарок уже дарят',
+        leadNamed: (name: string, gift: string) => `${name} забронировала «${gift}».`,
+        leadAnonymous: (gift: string) => `«${gift}» забронировали анонимно.`,
+        whoLabel: 'Кто дарит',
+        anonymousWho: 'Анонимно',
+        action: 'К вишлисту',
+      },
+      received: {
+        nav: 'Подарок получен',
+        subject: (gift: string, owner: string) => `${owner} получила «${gift}»`,
+        title: 'Подарок получен',
+        lead: (owner: string, gift: string) =>
+          `${owner} отметила «${gift}» как полученный. Если ещё не купила — можно не покупать.`,
+        action: 'Я дарю',
+      },
     },
   },
 

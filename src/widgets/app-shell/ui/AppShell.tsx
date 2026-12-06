@@ -25,11 +25,15 @@ const nav: NavItem[] = [
 
 const staffNav: NavItem[] = [
   { href: routes.admin, label: t.nav.admin, icon: 'admin' },
+  { href: routes.adminMail, label: t.nav.mail, icon: 'mail' },
   { href: routes.adminVideo, label: t.nav.video, icon: 'video' },
 ];
 
 function pathActive(pathname: string | null, href?: string) {
-  return !!href && (pathname === href || !!pathname?.startsWith(`${href}/`));
+  if (!href || !pathname) return false;
+  if (pathname === href) return true;
+  if (href === routes.admin) return pathname.startsWith(`${routes.admin}/users`);
+  return pathname.startsWith(`${href}/`);
 }
 
 function tabCaption(item: NavItem) {
