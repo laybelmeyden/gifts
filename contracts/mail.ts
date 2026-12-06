@@ -79,14 +79,11 @@ export function mailCopy(kind: MailKind, vars: MailVars): MailCopy {
   if (kind === 'bookedOwner') {
     return {
       nav: vars.anonymous ? letters.bookedOwner.navAnonymous : letters.bookedOwner.nav,
-      subject: letters.bookedOwner.subject(vars.giftTitle),
+      subject: letters.bookedOwner.subject,
       title: letters.bookedOwner.title,
-      lead: vars.anonymous
-        ? letters.bookedOwner.leadAnonymous(vars.giftTitle)
-        : letters.bookedOwner.leadNamed(vars.gifterName, vars.giftTitle),
+      lead: vars.anonymous ? letters.bookedOwner.leadAnonymous : letters.bookedOwner.leadNamed(vars.gifterName),
       action: letters.bookedOwner.action,
       facts: [
-        giftFact,
         listFact,
         {
           label: letters.bookedOwner.whoLabel,
@@ -133,4 +130,25 @@ export function mailVarsFor(id: MailPreviewId): MailVars {
 
 export function mailActionVars(actionPath: string): MailVars {
   return { ...sampleBase, anonymous: false, actionPath };
+}
+
+export function formatMailDate(isoDate: string | null | undefined): string {
+  if (!isoDate) return '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
+  if (!match) return isoDate;
+  const month = t.mail.months[Number(match[2]) - 1];
+  if (!month) return isoDate;
+  return `${Number(match[3])} ${month}`;
+}
+
+export function mailVars(partial: Partial<MailVars> & Pick<MailVars, 'actionPath'>): MailVars {
+  return {
+    giftTitle: '',
+    ownerName: '',
+    listTitle: '',
+    eventDate: '',
+    gifterName: '',
+    anonymous: false,
+    ...partial,
+  };
 }

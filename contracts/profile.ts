@@ -61,6 +61,7 @@ export const updateProfileSchema = z.object({
   email: emailSchema,
   birthday: birthdaySchema,
   showBookings: z.boolean(),
+  mailBookings: z.boolean(),
 });
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
@@ -77,4 +78,5 @@ export type ProfileFields = {
   handle: string | null;
   birthday: string | null;
   showBookings: boolean;
+  mailBookings: boolean;
 };

@@ -15,6 +15,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     handle: session.user.handle ?? null,
     birthday: session.user.birthday ?? null,
     showBookings: session.user.showBookings ?? true,
+    mailBookings: session.user.mailBookings ?? true,
     role: session.user.role ?? 'user',
   };
 });

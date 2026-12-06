@@ -4,6 +4,7 @@ import { t } from '../../contracts/i18n';
 import { reserveGiftSchema, updateReservationSchema } from '../../contracts/reservation';
 import { db } from '../db';
 import { reservations } from '../db/schema';
+import { notifyReserved } from '../mail';
 
 export type ReserveGiftResult =
   { ok: true } | { ok: false; status: number; code: string; message: string; fields?: Partial<Record<string, string>> };
@@ -39,6 +40,7 @@ export async function reserveGift(userId: string, giftId: string, input: unknown
     .onConflictDoNothing()
     .returning({ giftId: reservations.giftId });
   if (!saved[0]) return { ok: false, status: 409, code: 'taken', message: t.reserve.errors.taken };
+  await notifyReserved(giftId);
   return { ok: true };
 }
 

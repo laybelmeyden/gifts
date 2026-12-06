@@ -16,6 +16,7 @@ export const reservations = pgTable(
     anonymous: boolean('anonymous').notNull().default(true),
     /** Дарящий отметил «Купила»; хозяину не показывается. */
     purchasedAt: timestamp('purchased_at', { withTimezone: true }),
+    remindedAt: timestamp('reminded_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index('reservations_user_created_idx').on(table.userId, table.createdAt.desc())],

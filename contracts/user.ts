@@ -9,5 +9,6 @@ export type SessionUser = {
   handle: string | null;
   birthday: string | null;
   showBookings: boolean;
+  mailBookings: boolean;
   role: UserRole;
 };

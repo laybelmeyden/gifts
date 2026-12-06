@@ -31,6 +31,7 @@ type ProfilePageProps = {
   handle: string | null;
   birthday: string | null;
   showBookings: boolean;
+  mailBookings: boolean;
   stats: ProfileStats;
 };
 
@@ -44,6 +45,7 @@ export function ProfilePage({
   handle: initialHandle,
   birthday: initialBirthday,
   showBookings: initialShowBookings,
+  mailBookings: initialMailBookings,
   stats: { lists, wishes, received },
 }: ProfilePageProps) {
   const router = useRouter();
@@ -57,6 +59,7 @@ export function ProfilePage({
   const [birthday, setBirthday] = useState(initialBirthday ?? '');
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [showBookings, setShowBookings] = useState(initialShowBookings);
+  const [mailBookings, setMailBookings] = useState(initialMailBookings);
   const gazyavaRef = useRef<GazyavaRainHandle>(null);
   const birthdayControlRef = useRef<HTMLSpanElement>(null);
   const avatarClicks = useRef(0);
@@ -110,6 +113,7 @@ export function ProfilePage({
       email,
       birthday,
       showBookings,
+      mailBookings,
     });
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error));
@@ -124,6 +128,7 @@ export function ProfilePage({
       setEmail(saved.email);
       setBirthday(saved.birthday ?? '');
       setShowBookings(saved.showBookings);
+      setMailBookings(saved.mailBookings);
       showToast(text.saved);
       router.refresh();
     } catch (error) {
@@ -266,6 +271,13 @@ export function ProfilePage({
                 <small>{text.settings.bookings.hint}</small>
               </span>
               <Switch checked={showBookings} label={text.settings.bookings.title} onChange={setShowBookings} />
+            </div>
+            <div className={styles.setting}>
+              <span>
+                <strong>{text.settings.mailBookings.title}</strong>
+                <small>{text.settings.mailBookings.hint}</small>
+              </span>
+              <Switch checked={mailBookings} label={text.settings.mailBookings.title} onChange={setMailBookings} />
             </div>
           </div>
 

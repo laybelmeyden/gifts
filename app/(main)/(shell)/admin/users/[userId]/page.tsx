@@ -22,6 +22,7 @@ export default async function AdminUserRoute({ params }: PageProps<'/admin/users
       handle={user.handle}
       birthday={user.birthday}
       showBookings={user.showBookings}
+      mailBookings={user.mailBookings}
       stats={stats}
     />
   );

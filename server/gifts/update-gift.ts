@@ -4,6 +4,7 @@ import { updateGiftSchema } from '../../contracts/gift';
 import { t } from '../../contracts/i18n';
 import { db } from '../db';
 import { gifts } from '../db/schema';
+import { loadGiftMail, sendGiftReceivedMail } from '../mail';
 
 export type UpdateGiftResult =
   { ok: true } | { ok: false; status: number; code: string; message: string; fields?: Partial<Record<string, string>> };
@@ -20,6 +21,10 @@ export async function updateGift(ownerId: string, giftId: string, input: unknown
   }
 
   const { productUrl, price, comment, photo, received, ...rest } = parsed.data;
+  const ctx = received === true ? await loadGiftMail(giftId) : null;
+  if (ctx && ctx.ownerId !== ownerId) {
+    return { ok: false, status: 404, code: 'not_found', message: t.api.notFound };
+  }
   const saved = await db
     .update(gifts)
     .set({
@@ -34,5 +39,6 @@ export async function updateGift(ownerId: string, giftId: string, input: unknown
     .returning({ id: gifts.id });
 
   if (!saved[0]) return { ok: false, status: 404, code: 'not_found', message: t.api.notFound };
+  if (ctx) await sendGiftReceivedMail(ctx);
   return { ok: true };
 }

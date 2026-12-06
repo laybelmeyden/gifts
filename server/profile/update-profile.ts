@@ -45,15 +45,23 @@ export async function updateProfile(userId: string, input: unknown): Promise<Upd
         "handle" = ${data.handle},
         "birthday" = ${birthday},
         "show_bookings" = ${data.showBookings},
+        "mail_bookings" = ${data.mailBookings},
         "updated_at" = now()
       where "id" = ${userId}
-      returning "name", "email", "handle", "birthday", "show_bookings" as "showBookings"
+      returning "name", "email", "handle", "birthday", "show_bookings" as "showBookings", "mail_bookings" as "mailBookings"
     `);
     const profile = saved.rows[0];
     if (!profile) {
       return { ok: false, status: 404, code: 'not_found', message: t.api.userNotFound };
     }
-    return { ok: true, profile: { ...profile, showBookings: asShowBookings(profile.showBookings) } };
+    return {
+      ok: true,
+      profile: {
+        ...profile,
+        showBookings: asShowBookings(profile.showBookings),
+        mailBookings: asShowBookings(profile.mailBookings),
+      },
+    };
   } catch (error) {
     if (isUniqueViolation(error)) {
       return {

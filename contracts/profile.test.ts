@@ -47,6 +47,7 @@ describe('updateProfileSchema', () => {
         email: 'liza@example.com',
         birthday: '15.03',
         showBookings: true,
+        mailBookings: true,
       }).success,
     ).toBe(true);
   });
@@ -67,6 +68,7 @@ describe('updateProfileSchema', () => {
         email: 'liza@example.com',
         birthday: '',
         showBookings: false,
+        mailBookings: false,
       }).success,
     ).toBe(true);
   });
