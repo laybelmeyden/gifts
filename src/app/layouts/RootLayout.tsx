@@ -3,14 +3,12 @@ import type { SessionUser } from '@contracts/user';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { AppProviders } from '../providers';
+import { siteUrl } from '../site-url';
 import { pixelFont, textFont } from '../styles/fonts';
 import '../styles/globals.css';
 
-function siteUrl() {
-  return process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
-}
-
 const SITE_NAME = t.meta.siteName;
+const SITE_TITLE = `${SITE_NAME} - ${t.meta.description}`;
 
 /** Картинку рисует `app/opengraph-image.tsx`; сюда она не подтягивается сама, если страница задаёт свой openGraph. */
 const SHARE_IMAGE = { url: '/opengraph-image', width: 1200, height: 630, alt: t.meta.imageAlt, type: 'image/png' };
@@ -27,9 +25,9 @@ export function shareMetadata(title: string, description: string): Metadata {
 
 export const rootMetadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  ...shareMetadata(SITE_NAME, t.meta.lead),
+  ...shareMetadata(SITE_TITLE, t.meta.lead),
   title: {
-    default: SITE_NAME,
+    default: SITE_TITLE,
     template: `${SITE_NAME} - %s`,
   },
 };

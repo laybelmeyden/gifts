@@ -1,8 +1,9 @@
 import { t } from '@contracts/i18n';
+import { noIndexRobots } from '@contracts/seo';
 import { BoardPage } from '@pages/board';
 import type { Metadata } from 'next';
 
-export const metadata: Metadata = { title: t.meta.titles.board };
+export const metadata: Metadata = { title: t.meta.titles.board, robots: noIndexRobots };
 
 type UserListRouteProps = {
   params: Promise<{ userId: string }>;
